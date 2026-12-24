@@ -123,6 +123,7 @@
       background-color: #273449 !important;
     }
     #sidebar.dark-panel input[type="text"],
+    #sidebar.dark-panel input[type="number"],
     #sidebar.dark-panel select {
       background-color: #0f172a !important;
       color: #f1f5f9 !important;
@@ -256,22 +257,22 @@
               </div>
             </div>
             <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-              <div class="text-[10px] font-medium text-slate-500">Distance</div>
+              <div class="text-[10px] font-medium text-slate-500">Duration</div>
               <div class="mt-0.5 flex items-baseline gap-1 flex-wrap">
-                <span id="statVisibleKm" class="text-base font-bold text-slate-900 tabular-nums">0.0</span>
-                <span class="text-[11px] text-slate-400">km</span>
-                <span class="text-[10px] text-slate-400 tabular-nums">(<span id="statTotalKm">0.0</span>)</span>
+                <span id="statVisibleHours" class="text-base font-bold text-slate-900 tabular-nums">0.0</span>
+                <span class="text-[11px] text-slate-400">h</span>
+                <span class="text-[10px] text-slate-400 tabular-nums">(<span id="statTotalHours">0.0</span>)</span>
               </div>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-              <div class="text-[10px] font-medium text-slate-500">Duration</div>
+              <div class="text-[10px] font-medium text-slate-500">Distance</div>
               <div class="mt-0.5 flex items-baseline gap-0.5 flex-wrap">
-                <span id="statVisibleHours" class="text-sm font-bold text-slate-900 tabular-nums">0.0</span>
-                <span class="text-[10px] text-slate-400">h</span>
+                <span id="statVisibleKm" class="text-sm font-bold text-slate-900 tabular-nums">0.0</span>
+                <span class="text-[10px] text-slate-400">km</span>
               </div>
-              <div class="text-[10px] text-slate-400 tabular-nums">Total <span id="statTotalHours">0.0</span></div>
+              <div class="text-[10px] text-slate-400 tabular-nums">Total <span id="statTotalKm">0.0</span></div>
             </div>
             <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
               <div class="text-[10px] font-medium text-slate-500">Ascent (m)</div>
@@ -387,8 +388,8 @@
           <div>
             <label for="samplingModeSelect" class="block text-[11px] font-medium text-slate-600 mb-1">Algorithm</label>
             <select id="samplingModeSelect" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500">
-              <option value="auto" selected>Auto Adaptive (Target ~40k pts)</option>
-              <option value="dp">Douglas-Peucker (Shape-Preserving)</option>
+              <option value="auto">Auto Adaptive (Target ~40k pts)</option>
+              <option value="dp" selected>Douglas-Peucker (Shape-Preserving)</option>
               <option value="vw">Visvalingam-Whyatt (Area-Based)</option>
               <option value="fixed_dist">Fixed-distance (Every N Metres)</option>
               <option value="fixed_time">Fixed-time (Every N Seconds)</option>
@@ -397,7 +398,7 @@
             </select>
           </div>
 
-          <div id="samplingParamWrap" class="hidden">
+          <div id="samplingParamWrap">
             <div class="flex items-center justify-between text-[11px] text-slate-600 mb-1">
               <span id="samplingParamLabel">Simplification Tolerance</span>
               <span id="samplingParamValue" class="font-mono font-semibold text-slate-800">20 m</span>
@@ -414,66 +415,78 @@
           </p>
         </section>
 
-        <!-- 6. Map Tiles & Export Options -->
+        <!-- 6. Export Options -->
         <section class="border border-slate-200 rounded-xl p-3.5 bg-white space-y-3">
           <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <i data-lucide="layers" class="w-3.5 h-3.5 text-slate-400"></i>
-            Map Tiles &amp; Export
+            <i data-lucide="image" class="w-3.5 h-3.5 text-slate-400"></i>
+            Export
           </h2>
 
-          <div>
-            <label for="tileStyleSelect" class="block text-[11px] font-medium text-slate-600 mb-1">Basemap Style</label>
-            <select id="tileStyleSelect" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500">
-              <option value="topo" selected>Topographic (ArcGIS World Topo)</option>
-              <option value="osm">OpenStreetMap (Standard)</option>
-              <option value="light">Light Grey Canvas (Minimal)</option>
-              <option value="dark">Dark Grey Canvas (High Contrast)</option>
-              <option value="imagery">Satellite Imagery</option>
-              <option value="street">Street Map</option>
-              <option value="relief">Shaded Relief (Terrain)</option>
-              <option value="natgeo">National Geographic</option>
-            </select>
-          </div>
-
-          <div class="pt-1.5 border-t border-slate-200/70 space-y-2">
-            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-              <input id="exportLegendCheckbox" type="checkbox" checked class="rounded border-slate-300 text-orange-600 focus:ring-orange-500" />
-              <span>Include overall summary &amp; charts</span>
-            </label>
-            <div class="grid grid-cols-12 gap-1.5">
-              <div class="col-span-3">
-                <label for="exportAspectSelect" class="block text-[10px] font-medium text-slate-500 mb-0.5">Aspect</label>
-                <select id="exportAspectSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
-                  <option value="16:9" selected>16:9</option>
-                  <option value="5:3">5:3</option>
-                  <option value="3:2">3:2</option>
-                  <option value="4:3">4:3</option>
-                  <option value="1:1">1:1</option>
-                  <option value="3:4">3:4</option>
-                  <option value="2:3">2:3</option>
-                  <option value="3:5">3:5</option>
-                  <option value="9:16">9:16</option>
-                </select>
-              </div>
-              <div class="col-span-6">
-                <label for="exportResolutionSelect" class="block text-[10px] font-medium text-slate-500 mb-0.5">Resolution</label>
-                <select id="exportResolutionSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1.5 py-1 text-slate-700 font-mono focus:outline-none focus:ring-1 focus:ring-orange-500">
-                  <option value="hd">1280 × 720 px</option>
-                  <option value="fhd" selected>1920 × 1080 px</option>
-                  <option value="2k">2560 × 1440 px</option>
-                  <option value="4k">3840 × 2160 px</option>
-                </select>
-              </div>
-              <div class="col-span-3">
-                <label for="exportFormatSelect" class="block text-[10px] font-medium text-slate-500 mb-0.5">Format</label>
-                <select id="exportFormatSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
-                  <option value="png" selected>PNG</option>
-                  <option value="jpeg">JPEG</option>
-                  <option value="webp">WebP</option>
-                </select>
+          <div class="space-y-2.5">
+            <!-- Aspect & Resolution -->
+            <div>
+              <span class="block text-[11px] font-medium text-slate-600 mb-1">Aspect &amp; Resolution</span>
+              <div class="grid grid-cols-12 gap-1.5">
+                <div class="col-span-4">
+                  <select id="exportAspectSelect" aria-label="Aspect Ratio" class="w-full h-8 text-[11px] rounded-md border border-slate-300 bg-white px-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
+                    <option value="16:9" selected>16:9</option>
+                    <option value="5:3">5:3</option>
+                    <option value="3:2">3:2</option>
+                    <option value="4:3">4:3</option>
+                    <option value="1:1">1:1</option>
+                    <option value="3:4">3:4</option>
+                    <option value="2:3">2:3</option>
+                    <option value="3:5">3:5</option>
+                    <option value="9:16">9:16</option>
+                  </select>
+                </div>
+                <div class="col-span-8">
+                  <select id="exportResolutionSelect" aria-label="Resolution" class="w-full h-8 text-[11px] rounded-md border border-slate-300 bg-white px-2 text-slate-700 font-mono focus:outline-none focus:ring-1 focus:ring-orange-500">
+                    <option value="hd">1280 × 720 px</option>
+                    <option value="fhd" selected>1920 × 1080 px</option>
+                    <option value="2k">2560 × 1440 px</option>
+                    <option value="4k">3840 × 2160 px</option>
+                  </select>
+                </div>
               </div>
             </div>
-            <div id="exportDimPreview" class="text-[10px] text-slate-400 font-mono">Output: 1920 × 1080 px · PNG</div>
+
+            <!-- Layout -->
+            <div class="space-y-1.5">
+              <span class="block text-[11px] font-medium text-slate-600">Layout</span>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input id="exportLegendCheckbox" type="checkbox" checked class="rounded border-slate-300 text-orange-600 focus:ring-orange-500" />
+                <span>Include summary</span>
+              </label>
+              <div class="grid grid-cols-12 gap-1.5 items-end">
+                <div class="col-span-7">
+                  <label for="exportLayoutSelect" class="block text-[10px] font-medium text-slate-500 mb-0.5">Image Layout</label>
+                  <select id="exportLayoutSelect" class="w-full h-8 text-[11px] rounded-md border border-slate-300 bg-white px-2 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
+                    <option value="landscape" selected>Landscape</option>
+                    <option value="portrait">Portrait</option>
+                  </select>
+                </div>
+                <div class="col-span-5">
+                  <label for="exportSummaryPctInput" class="block text-[10px] font-medium text-slate-500 mb-0.5">Summary Area (%)</label>
+                  <div class="relative">
+                    <input id="exportSummaryPctInput" type="number" min="10" max="60" step="1" value="30" class="w-full h-8 text-[11px] font-mono rounded-md border border-slate-300 bg-white pl-2 pr-6 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed" />
+                    <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-mono">%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Format -->
+            <div>
+              <label for="exportFormatSelect" class="block text-[11px] font-medium text-slate-600 mb-1">Format</label>
+              <select id="exportFormatSelect" class="w-full h-8 text-[11px] rounded-md border border-slate-300 bg-white px-2 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
+                <option value="png" selected>PNG</option>
+                <option value="jpeg">JPEG</option>
+                <option value="webp">WebP</option>
+              </select>
+            </div>
+
+            <div id="exportDimPreview" class="text-[10px] text-slate-400 font-mono">Output: 1920 × 1080 px · PNG · Landscape (30%)</div>
             <button id="exportPngBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-orange-600 hover:bg-orange-500 text-white shadow-sm transition">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
               <span id="exportBtnLabel">Export to Image</span>
@@ -545,13 +558,26 @@
         <div id="routePopupBody" class="p-3 text-xs space-y-2 select-text overflow-y-auto sidebar-scroll"></div>
       </div>
 
-      <!-- Floating Quick Tile Pills (Top Right) -->
-      <div class="absolute top-3 right-3 z-[400] hidden md:flex items-center gap-1 bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-xl p-1 shadow-md">
-        <button data-tile="topo" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition bg-slate-900 text-white">Topo</button>
-        <button data-tile="osm" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">OSM</button>
-        <button data-tile="light" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Light</button>
-        <button data-tile="dark" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Dark</button>
-        <button data-tile="imagery" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Satellite</button>
+      <!-- Floating Basemap Style Selector (Top Right) -->
+      <div class="absolute top-3 right-3 z-[400] flex items-center gap-1 bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-xl p-1 shadow-md">
+        <div class="hidden lg:flex items-center gap-1">
+          <button data-tile="topo" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition bg-slate-900 text-white">Topo</button>
+          <button data-tile="osm" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">OSM</button>
+          <button data-tile="light" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Light</button>
+          <button data-tile="dark" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Dark</button>
+          <button data-tile="imagery" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Satellite</button>
+          <span class="w-px h-4 bg-slate-200 mx-0.5"></span>
+        </div>
+        <select id="tileStyleSelect" aria-label="Basemap Style" class="h-7 text-[11px] font-medium rounded-lg border border-slate-200 bg-slate-50 px-2 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500 cursor-pointer">
+          <option value="topo" selected>Topographic (ArcGIS)</option>
+          <option value="osm">OpenStreetMap</option>
+          <option value="light">Light Grey Canvas</option>
+          <option value="dark">Dark Grey Canvas</option>
+          <option value="imagery">Satellite Imagery</option>
+          <option value="street">Street Map</option>
+          <option value="relief">Shaded Relief</option>
+          <option value="natgeo">National Geographic</option>
+        </select>
       </div>
     </main>
   </div>
@@ -861,7 +887,8 @@
           quarterly: null,
           monthly: null
         },
-        samplingMode: 'auto',  // 'auto' | 'dp' | 'vw' | 'fixed_dist' | 'fixed_time' | 'stride' | 'none'
+        samplingMode: 'dp',  // 'auto' | 'dp' | 'vw' | 'fixed_dist' | 'fixed_time' | 'stride' | 'none'
+        lastExportSummaryPct: 30,
         dpToleranceM: 20,
         vwToleranceM: 25,
         fixedDistM: 50,
@@ -950,6 +977,8 @@
         exportBtnLabel: document.getElementById('exportBtnLabel'),
         exportLegendCheckbox: document.getElementById('exportLegendCheckbox'),
         exportAspectSelect: document.getElementById('exportAspectSelect'),
+        exportLayoutSelect: document.getElementById('exportLayoutSelect'),
+        exportSummaryPctInput: document.getElementById('exportSummaryPctInput'),
         exportResolutionSelect: document.getElementById('exportResolutionSelect'),
         exportFormatSelect: document.getElementById('exportFormatSelect'),
         exportDimPreview: document.getElementById('exportDimPreview'),
@@ -3108,74 +3137,106 @@
         return { outW: Math.round(longEdge * targetRatio), outH: longEdge, targetRatio };
       }
 
+      function getActiveSummaryPct() {
+        if (!els.exportLegendCheckbox || !els.exportLegendCheckbox.checked) return 0;
+        const raw = Number(els.exportSummaryPctInput ? els.exportSummaryPctInput.value : 30);
+        if (!Number.isFinite(raw)) return 30;
+        return Math.max(10, Math.min(60, Math.round(raw)));
+      }
+
       function computeExportDimensions() {
-        const includeSummaryPanel = els.exportLegendCheckbox.checked;
+        const summaryChecked = els.exportLegendCheckbox.checked;
+        const summaryPct = getActiveSummaryPct();
+        const includeSummaryPanel = summaryChecked && summaryPct > 0;
         const aspectVal = els.exportAspectSelect.value || '16:9';
         const resVal = els.exportResolutionSelect.value || 'fhd';
         const formatVal = els.exportFormatSelect.value;
         const fmt = EXPORT_FORMAT_META[formatVal] || EXPORT_FORMAT_META.png;
-        const isPortrait = EXPORT_PORTRAIT_ASPECTS.has(aspectVal);
+        const layoutVal = (els.exportLayoutSelect && els.exportLayoutSelect.value) || (EXPORT_PORTRAIT_ASPECTS.has(aspectVal) ? 'portrait' : 'landscape');
+        const isTopLayout = layoutVal === 'portrait';
         const { outW, outH, targetRatio } = computeExportPixelSize(aspectVal, resVal);
         const hasCharts = state.records.length > 0;
         const exportChartGap = 6;
 
-        if (isPortrait) {
-          // Portrait (3:4, 2:3, 3:5, 9:16): summary at top (Row 1: Overall Summary, Row 2: Period Summary Charts), large map at bottom
-          const logicalW = 900;
-          const logicalH = Math.round(logicalW / targetRatio);
-          const headerH = 36;
-          const kpiH = 48;
-          const exportChartH = 84;
-          const chartsBlockH = hasCharts ? (14 + exportChartH) : 0;
-          const topPanelH = includeSummaryPanel
-            ? (12 + headerH + 10 + 14 + kpiH + (chartsBlockH ? 10 + chartsBlockH : 0) + 12)
-            : 0;
+        if (isTopLayout) {
+          // Portrait layout: top summary (% of height), bottom route map
+          const logicalW = targetRatio < 1 ? 920 : Math.round(920 * targetRatio);
+          const logicalH = targetRatio < 1 ? Math.round(920 / targetRatio) : 920;
+          const topPanelH = includeSummaryPanel ? Math.round(logicalH * (summaryPct / 100)) : 0;
+          const topPad = Math.round(Math.min(18, Math.max(8, topPanelH * 0.032)));
+          const rowGap = Math.round(Math.min(16, Math.max(6, topPanelH * 0.028)));
+          const labelH = Math.round(Math.min(18, Math.max(12, topPanelH * 0.04)));
+          const headerH = Math.round(Math.min(54, Math.max(30, topPanelH * 0.12)));
+          const kpiH = hasCharts
+            ? Math.round(Math.min(92, Math.max(40, topPanelH * 0.18)))
+            : Math.max(54, topPanelH - (topPad * 2 + headerH + rowGap + labelH));
+          const exportChartH = hasCharts
+            ? Math.max(64, topPanelH - (topPad * 2 + headerH + rowGap + labelH + kpiH + rowGap + labelH))
+            : 64;
           const mapX = 0;
           const mapY = topPanelH;
           const mapW = logicalW;
-          const mapH = Math.max(280, logicalH - topPanelH);
+          const mapH = Math.max(200, logicalH - topPanelH);
 
           return {
-            includeSummaryPanel, isPortrait, panelW: 0, topPanelH,
+            includeSummaryPanel, isTopLayout, summaryPct, panelW: 0, topPanelH, topPad, rowGap, labelH,
             headerH, kpiH, exportChartH, exportChartGap,
             logicalW, logicalH, mapX, mapY, mapW, mapH, outW, outH, fmt
           };
         }
 
-        // Landscape & Square (16:9, 5:3, 3:2, 4:3, 1:1): summary on left, large map on right
-        const panelW = includeSummaryPanel ? 280 : 0;
+        // Landscape layout: left summary (% of width), right route map
         const headerH = 48;
         const kpiH = 94;
         const minChartH = 74;
         const baseChartsH = hasCharts ? (14 + minChartH * 5 + exportChartGap * 4) : 0;
         const requiredPanelH = includeSummaryPanel
           ? (12 + headerH + 10 + kpiH + 10 + (baseChartsH ? baseChartsH + 12 : 12))
-          : 0;
+          : 720;
 
-        const desiredMinMapW = includeSummaryPanel ? Math.round(panelW * 2.6) : 720;
-        const logicalH = includeSummaryPanel
-          ? Math.max(requiredPanelH, Math.ceil((panelW + desiredMinMapW) / targetRatio))
-          : Math.max(720, Math.ceil(720 / targetRatio));
-        const logicalW = logicalH * targetRatio;
+        const minPanelW = includeSummaryPanel ? 250 : 0;
+        const minWFromPanel = includeSummaryPanel ? Math.ceil(minPanelW / (summaryPct / 100)) : 720;
+        const logicalH = Math.max(requiredPanelH, Math.ceil(minWFromPanel / targetRatio));
+        const logicalW = Math.round(logicalH * targetRatio);
+        const panelW = includeSummaryPanel ? Math.round(logicalW * (summaryPct / 100)) : 0;
         const mapX = panelW;
         const mapY = 0;
-        const mapW = Math.max(280, logicalW - panelW);
+        const mapW = Math.max(240, logicalW - panelW);
         const mapH = logicalH;
 
         const availForCharts = logicalH - (12 + headerH + 10 + kpiH + 10 + 14 + 12);
         const exportChartH = hasCharts
-          ? Math.max(minChartH, Math.min(118, Math.floor((availForCharts - exportChartGap * 4) / 5)))
+          ? Math.max(minChartH, Math.min(126, Math.floor((availForCharts - exportChartGap * 4) / 5)))
           : minChartH;
 
         return {
-          includeSummaryPanel, isPortrait, panelW, topPanelH: 0,
+          includeSummaryPanel, isTopLayout, summaryPct, panelW, topPanelH: 0, topPad: 12, rowGap: 10, labelH: 14,
           headerH, kpiH, exportChartH, exportChartGap,
           logicalW, logicalH, mapX, mapY, mapW, mapH, outW, outH, fmt
         };
       }
 
+      function syncSummaryPctInputState() {
+        if (!els.exportSummaryPctInput || !els.exportLegendCheckbox) return;
+        if (!els.exportLegendCheckbox.checked) {
+          const cur = Number(els.exportSummaryPctInput.value);
+          if (Number.isFinite(cur) && cur > 0) {
+            state.lastExportSummaryPct = Math.max(10, Math.min(60, Math.round(cur)));
+          }
+          els.exportSummaryPctInput.value = '0';
+          els.exportSummaryPctInput.disabled = true;
+        } else {
+          els.exportSummaryPctInput.disabled = false;
+          const cur = Number(els.exportSummaryPctInput.value);
+          if (!Number.isFinite(cur) || cur <= 0) {
+            els.exportSummaryPctInput.value = String(state.lastExportSummaryPct || 30);
+          }
+        }
+      }
+
       function updateExportPreviewMeta() {
         if (!els.exportDimPreview) return;
+        syncSummaryPctInputState();
         const aspectVal = els.exportAspectSelect.value || '16:9';
         if (els.exportResolutionSelect) {
           const prevVal = els.exportResolutionSelect.value || 'fhd';
@@ -3197,8 +3258,8 @@
           }
         }
         const cfg = computeExportDimensions();
-        const layoutTag = cfg.isPortrait ? 'Top summary' : 'Side summary';
-        els.exportDimPreview.textContent = `Output: ${cfg.outW} × ${cfg.outH} px · ${cfg.fmt.label}${cfg.includeSummaryPanel ? ' · ' + layoutTag : ''}`;
+        const layoutTag = cfg.isTopLayout ? `Portrait (${cfg.summaryPct}%)` : `Landscape (${cfg.summaryPct}%)`;
+        els.exportDimPreview.textContent = `Output: ${cfg.outW} × ${cfg.outH} px · ${cfg.fmt.label} · ${layoutTag}`;
         if (els.exportBtnLabel) {
           els.exportBtnLabel.textContent = 'Export to Image';
         }
@@ -3208,7 +3269,7 @@
         const preset = TILE_PRESETS[state.activeTileKey] || TILE_PRESETS.topo;
         const cfg = computeExportDimensions();
         const {
-          includeSummaryPanel, isPortrait, panelW, topPanelH,
+          includeSummaryPanel, isTopLayout, panelW, topPanelH, topPad, rowGap, labelH,
           headerH, kpiH, exportChartH, exportChartGap,
           logicalW: totalW, logicalH: totalH, mapX, mapY, mapW, mapH, outW, outH, fmt
         } = cfg;
@@ -3366,13 +3427,6 @@
           drawGroup(false);
           drawGroup(true);
 
-          // Map attribution stamp (bottom-right of map)
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-          ctx.fillRect(totalW - 134, totalH - 22, 128, 18);
-          ctx.fillStyle = '#334155';
-          ctx.font = '500 10px Inter, sans-serif';
-          const attrText = state.activeTileKey === 'osm' ? '© OpenStreetMap' : 'Map tiles © Esri';
-          ctx.fillText(attrText, totalW - 126, totalH - 9);
           ctx.restore();
 
           // --- SUMMARY PANEL (TOP AREA FOR PORTRAIT, LEFT SIDE FOR LANDSCAPE/SQUARE) ---
@@ -3392,63 +3446,68 @@
               ? `${visibleEntries[visibleEntries.length - 1].key}–${visibleEntries[0].key}`
               : 'No periods';
 
-            if (isPortrait) {
-              // Portrait Top Summary Area
+            if (isTopLayout) {
+              // Top Summary Area (~38% of image height)
               ctx.fillStyle = '#f8fafc';
               ctx.fillRect(0, 0, totalW, topPanelH);
 
               // Horizontal divider border between top summary and bottom map
               ctx.strokeStyle = '#cbd5e1';
-              ctx.lineWidth = 1;
+              ctx.lineWidth = 1.5;
               ctx.beginPath();
-              ctx.moveTo(0, topPanelH - 0.5);
-              ctx.lineTo(totalW, topPanelH - 0.5);
+              ctx.moveTo(0, topPanelH - 0.75);
+              ctx.lineTo(totalW, topPanelH - 0.75);
               ctx.stroke();
 
-              const padX = 14;
+              const padX = 16;
               const innerW = totalW - padX * 2;
-              let curY = 12;
+              let curY = topPad;
 
-              // Compact Header Bar
+              // Header Bar
               ctx.fillStyle = '#0f172a';
-              drawRoundedRect(ctx, padX, curY, innerW, headerH, 8);
+              drawRoundedRect(ctx, padX, curY, innerW, headerH, 9);
               ctx.fill();
 
+              const badgeSz = Math.round(headerH * 0.6);
+              const badgeY = curY + Math.round((headerH - badgeSz) / 2);
               ctx.fillStyle = '#f97316';
-              drawRoundedRect(ctx, padX + 9, curY + 6, 24, 24, 6);
+              drawRoundedRect(ctx, padX + 10, badgeY, badgeSz, badgeSz, 6);
               ctx.fill();
               ctx.fillStyle = '#ffffff';
-              ctx.font = '700 11px Inter, sans-serif';
+              ctx.font = `700 ${Math.round(badgeSz * 0.48)}px Inter, sans-serif`;
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
-              ctx.fillText('▲', padX + 21, curY + 18);
+              ctx.fillText('▲', padX + 10 + badgeSz / 2, curY + headerH / 2);
 
               ctx.textAlign = 'left';
               ctx.textBaseline = 'middle';
               ctx.fillStyle = '#ffffff';
-              ctx.font = '700 13.5px Inter, sans-serif';
-              ctx.fillText('TrailLog — Hiking Summary', padX + 41, curY + 18);
+              ctx.font = `700 ${Math.round(Math.min(16, headerH * 0.34))}px Inter, sans-serif`;
+              ctx.fillText('TrailLog — Hiking Summary', padX + 20 + badgeSz, curY + headerH / 2);
 
               ctx.textAlign = 'right';
               ctx.fillStyle = '#94a3b8';
-              ctx.font = '500 10.5px Inter, sans-serif';
-              ctx.fillText(`${visRangeText} · ${exportDateStr}`, padX + innerW - 12, curY + 18);
+              ctx.font = `500 ${Math.round(Math.min(12, headerH * 0.25))}px Inter, sans-serif`;
+              ctx.fillText(`${visRangeText} · ${exportDateStr}`, padX + innerW - 14, curY + headerH / 2);
               ctx.textAlign = 'left';
               ctx.textBaseline = 'alphabetic';
-              curY += headerH + 10;
+              curY += headerH + rowGap;
 
               // 1st Row: Overall Summary (5 KPI cards in one row)
               ctx.fillStyle = '#475569';
-              ctx.font = '700 9.5px Inter, sans-serif';
-              ctx.fillText('OVERALL SUMMARY', padX, curY + 9);
-              curY += 14;
+              ctx.font = '700 10.5px Inter, sans-serif';
+              ctx.fillText('OVERALL SUMMARY', padX, curY + labelH - 4);
+              curY += labelH;
 
               const kpiGap = 8;
               const kpiW = (innerW - kpiGap * 4) / 5;
+              const kpiValFont = Math.round(Math.min(22, Math.max(16, kpiH * 0.28)));
+              const kpiLblFont = Math.round(Math.min(10.5, Math.max(9, kpiH * 0.13)));
+              const kpiUnitFont = Math.round(Math.min(12, Math.max(10, kpiH * 0.16)));
               const kpis = [
                 { label: 'RECORDS', val: visRecs.toLocaleString('en-GB'), unit: 'hikes' },
-                { label: 'DISTANCE', val: visKm.toFixed(1), unit: 'km' },
                 { label: 'DURATION', val: visHours.toFixed(1), unit: 'h' },
+                { label: 'DISTANCE', val: visKm.toFixed(1), unit: 'km' },
                 { label: 'ASCENT', val: Math.round(visElev).toLocaleString('en-GB'), unit: 'm' },
                 { label: 'DESCENT', val: Math.round(visDescent).toLocaleString('en-GB'), unit: 'm' }
               ];
@@ -3457,28 +3516,29 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.strokeStyle = '#e2e8f0';
                 ctx.lineWidth = 1;
-                drawRoundedRect(ctx, kx, curY, kpiW, kpiH, 7);
+                drawRoundedRect(ctx, kx, curY, kpiW, kpiH, 8);
                 ctx.fill();
                 ctx.stroke();
                 ctx.fillStyle = '#64748b';
-                ctx.font = '600 8.5px Inter, sans-serif';
-                ctx.fillText(k.label, kx + 10, curY + 15);
+                ctx.font = `600 ${kpiLblFont}px Inter, sans-serif`;
+                ctx.fillText(k.label, kx + 12, curY + Math.round(kpiH * 0.30));
                 ctx.fillStyle = '#0f172a';
-                ctx.font = '700 15px Inter, sans-serif';
-                ctx.fillText(k.val, kx + 10, curY + 37);
+                ctx.font = `700 ${kpiValFont}px Inter, sans-serif`;
+                const valY = curY + Math.round(kpiH * 0.74);
+                ctx.fillText(k.val, kx + 12, valY);
                 const valW = ctx.measureText(k.val).width;
                 ctx.fillStyle = '#64748b';
-                ctx.font = '500 10px Inter, sans-serif';
-                ctx.fillText(k.unit, kx + 14 + valW, curY + 37);
+                ctx.font = `500 ${kpiUnitFont}px Inter, sans-serif`;
+                ctx.fillText(k.unit, kx + 16 + valW, valY);
               });
-              curY += kpiH + 10;
+              curY += kpiH + rowGap;
 
-              // 2nd Row: Yearly / Quarterly / Monthly Summary (all 5 charts in one row)
+              // 2nd Row: Yearly / Quarterly / Monthly Summary (all 5 charts in one row filling remaining top 38%)
               if (entries.length > 0) {
                 ctx.fillStyle = '#475569';
-                ctx.font = '700 9.5px Inter, sans-serif';
-                ctx.fillText(`${sumGran.toUpperCase()} SUMMARY`, padX, curY + 9);
-                curY += 14;
+                ctx.font = '700 10.5px Inter, sans-serif';
+                ctx.fillText(`${sumGran.toUpperCase()} SUMMARY`, padX, curY + labelH - 4);
+                curY += labelH;
 
                 const chrono = [...entries].reverse();
                 const chartGap = exportChartGap;
@@ -3539,7 +3599,7 @@
               const row1W = (innerW - kpiGap) / 2;
               const row1 = [
                 { label: 'RECORDS', val: visRecs.toLocaleString('en-GB'), unit: 'hikes' },
-                { label: 'DISTANCE', val: visKm.toFixed(1), unit: 'km' }
+                { label: 'DURATION', val: visHours.toFixed(1), unit: 'h' }
               ];
               row1.forEach((k, idx) => {
                 const kx = padX + idx * (row1W + kpiGap);
@@ -3564,7 +3624,7 @@
               const row2Y = curY + kpiCardH + kpiGap;
               const row2W = (innerW - kpiGap * 2) / 3;
               const row2 = [
-                { label: 'DURATION', val: visHours.toFixed(1), unit: 'h' },
+                { label: 'DISTANCE', val: visKm.toFixed(1), unit: 'km' },
                 { label: 'ASCENT', val: Math.round(visElev).toLocaleString('en-GB'), unit: 'm' },
                 { label: 'DESCENT', val: Math.round(visDescent).toLocaleString('en-GB'), unit: 'm' }
               ];
@@ -3862,13 +3922,13 @@
           state.records.forEach((r) => state.selectedGroups[g].add(getRecordGroupKey(r, g)));
         });
 
-        state.samplingMode = 'auto';
+        state.samplingMode = 'dp';
         state.dpToleranceM = 20;
-        state.vwToleranceM = 20;
+        state.vwToleranceM = 25;
         state.fixedDistM = 50;
-        state.fixedTimeS = 30;
+        state.fixedTimeSec = 30;
         state.strideStep = 5;
-        els.samplingModeSelect.value = 'auto';
+        els.samplingModeSelect.value = 'dp';
         syncSamplingSliderUI();
         recomputeSampledGeometry();
 
@@ -3889,9 +3949,15 @@
         });
 
         els.exportLegendCheckbox.checked = true;
+        state.lastExportSummaryPct = 30;
         els.exportAspectSelect.value = '16:9';
         els.exportResolutionSelect.value = 'fhd';
         els.exportFormatSelect.value = 'png';
+        if (els.exportLayoutSelect) els.exportLayoutSelect.value = 'landscape';
+        if (els.exportSummaryPctInput) {
+          els.exportSummaryPctInput.disabled = false;
+          els.exportSummaryPctInput.value = '30';
+        }
         updateExportPreviewMeta();
 
         state.highlightedRecordId = null;
@@ -3982,11 +4048,35 @@
       })();
 
       // Export option listeners for live output preview
-      [els.exportLegendCheckbox, els.exportAspectSelect, els.exportResolutionSelect, els.exportFormatSelect].forEach((el) => {
-        el.addEventListener('change', updateExportPreviewMeta);
+      els.exportAspectSelect.addEventListener('change', () => {
+        if (els.exportLayoutSelect) {
+          els.exportLayoutSelect.value = EXPORT_PORTRAIT_ASPECTS.has(els.exportAspectSelect.value) ? 'portrait' : 'landscape';
+        }
+        updateExportPreviewMeta();
+      });
+      if (els.exportSummaryPctInput) {
+        els.exportSummaryPctInput.addEventListener('input', () => {
+          const v = Number(els.exportSummaryPctInput.value);
+          if (Number.isFinite(v) && v > 0) {
+            state.lastExportSummaryPct = Math.max(10, Math.min(60, Math.round(v)));
+          }
+          updateExportPreviewMeta();
+        });
+        els.exportSummaryPctInput.addEventListener('blur', () => {
+          if (els.exportLegendCheckbox.checked) {
+            els.exportSummaryPctInput.value = String(getActiveSummaryPct());
+            updateExportPreviewMeta();
+          }
+        });
+      }
+      [els.exportLegendCheckbox, els.exportResolutionSelect, els.exportFormatSelect, els.exportLayoutSelect].forEach((el) => {
+        if (el) el.addEventListener('change', updateExportPreviewMeta);
       });
       map.on('resize', updateExportPreviewMeta);
-      setTimeout(updateExportPreviewMeta, 120);
+      setTimeout(() => {
+        syncSamplingSliderUI();
+        updateExportPreviewMeta();
+      }, 120);
 
       // Sampling controls
       function syncSamplingSliderUI() {
