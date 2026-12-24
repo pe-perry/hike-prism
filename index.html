@@ -170,10 +170,6 @@
         <i data-lucide="info" class="w-3.5 h-3.5 text-emerald-400"></i>
         <span class="hidden sm:inline">Info</span>
       </button>
-      <button id="exportPngBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-orange-600 hover:bg-orange-500 text-white shadow-sm transition">
-        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-        <span id="exportBtnLabel">Export PNG</span>
-      </button>
     </div>
   </header>
 
@@ -422,7 +418,7 @@
         <section class="border border-slate-200 rounded-xl p-3.5 bg-white space-y-3">
           <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
             <i data-lucide="layers" class="w-3.5 h-3.5 text-slate-400"></i>
-            Map Tiles &amp; PNG Export
+            Map Tiles &amp; Export
           </h2>
 
           <div>
@@ -444,39 +440,44 @@
               <input id="exportLegendCheckbox" type="checkbox" checked class="rounded border-slate-300 text-orange-600 focus:ring-orange-500" />
               <span>Include overall summary &amp; charts</span>
             </label>
-            <div class="grid grid-cols-3 gap-1.5">
-              <div>
-                <label for="exportAspectSelect" class="block text-[10px] font-medium text-slate-500 mb-0.5">Aspect Ratio</label>
-                <select id="exportAspectSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1.5 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
-                  <option value="auto" selected>Auto</option>
-                  <option value="16:9">16:9</option>
-                  <option value="4:3">4:3</option>
+            <div class="grid grid-cols-12 gap-1.5">
+              <div class="col-span-3">
+                <label for="exportAspectSelect" class="block text-[10px] font-medium text-slate-500 mb-0.5">Aspect</label>
+                <select id="exportAspectSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
+                  <option value="16:9" selected>16:9</option>
+                  <option value="5:3">5:3</option>
                   <option value="3:2">3:2</option>
+                  <option value="4:3">4:3</option>
                   <option value="1:1">1:1</option>
-                  <option value="4:5">4:5</option>
+                  <option value="3:4">3:4</option>
+                  <option value="2:3">2:3</option>
+                  <option value="3:5">3:5</option>
                   <option value="9:16">9:16</option>
                 </select>
               </div>
-              <div>
+              <div class="col-span-6">
                 <label for="exportResolutionSelect" class="block text-[10px] font-medium text-slate-500 mb-0.5">Resolution</label>
-                <select id="exportResolutionSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1.5 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
-                  <option value="auto" selected>Auto (2x)</option>
-                  <option value="hd">HD (720p)</option>
-                  <option value="fhd">Full HD (1080p)</option>
-                  <option value="2k">QHD (2K)</option>
-                  <option value="4k">4K UHD</option>
+                <select id="exportResolutionSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1.5 py-1 text-slate-700 font-mono focus:outline-none focus:ring-1 focus:ring-orange-500">
+                  <option value="hd">1280 × 720 px</option>
+                  <option value="fhd" selected>1920 × 1080 px</option>
+                  <option value="2k">2560 × 1440 px</option>
+                  <option value="4k">3840 × 2160 px</option>
                 </select>
               </div>
-              <div>
+              <div class="col-span-3">
                 <label for="exportFormatSelect" class="block text-[10px] font-medium text-slate-500 mb-0.5">Format</label>
-                <select id="exportFormatSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1.5 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
+                <select id="exportFormatSelect" class="w-full text-[11px] rounded-md border border-slate-300 bg-white px-1 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500">
                   <option value="png" selected>PNG</option>
                   <option value="jpeg">JPEG</option>
                   <option value="webp">WebP</option>
                 </select>
               </div>
             </div>
-            <div id="exportDimPreview" class="text-[10px] text-slate-400 font-mono">Output: Auto (2x) · PNG</div>
+            <div id="exportDimPreview" class="text-[10px] text-slate-400 font-mono">Output: 1920 × 1080 px · PNG</div>
+            <button id="exportPngBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-orange-600 hover:bg-orange-500 text-white shadow-sm transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span id="exportBtnLabel">Export to Image</span>
+            </button>
           </div>
         </section>
 
@@ -704,14 +705,14 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-4 bg-slate-100 flex-1 overflow-auto flex items-center justify-center">
-        <img id="exportPreviewImg" alt="Exported hiking map preview" class="max-w-full h-auto rounded-lg shadow-md border border-slate-300 bg-white" />
+      <div class="p-4 bg-slate-100 flex-1 min-h-0 overflow-auto flex items-start justify-center">
+        <img id="exportPreviewImg" alt="Exported hiking map preview" class="max-w-full max-h-[70vh] w-auto h-auto object-contain rounded-lg shadow-md border border-slate-300 bg-white my-auto" />
       </div>
-      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2 bg-white">
+      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2 bg-white shrink-0">
         <button id="closeExportModalBtn2" type="button" class="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Close</button>
         <a id="downloadPngLink" href="#" download="hiking-routes.png" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-orange-600 hover:bg-orange-500 text-white shadow-sm transition">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span>Download PNG</span>
+          <span id="downloadModalBtnLabel">Download Image</span>
         </a>
       </div>
     </div>
@@ -3080,28 +3081,27 @@
 
       const EXPORT_ASPECT_RATIOS = {
         '16:9': 16 / 9,
-        '4:3': 4 / 3,
+        '5:3': 5 / 3,
         '3:2': 3 / 2,
+        '4:3': 4 / 3,
         '1:1': 1,
-        '4:5': 4 / 5,
+        '3:4': 3 / 4,
+        '2:3': 2 / 3,
+        '3:5': 3 / 5,
         '9:16': 9 / 16
       };
+      const EXPORT_PORTRAIT_ASPECTS = new Set(['3:4', '2:3', '3:5', '9:16']);
       const EXPORT_LONG_EDGES = { hd: 1280, fhd: 1920, '2k': 2560, '4k': 3840 };
+      const EXPORT_RES_KEYS = ['hd', 'fhd', '2k', '4k'];
       const EXPORT_FORMAT_META = {
         png: { mime: 'image/png', ext: 'png', label: 'PNG', quality: undefined },
         jpeg: { mime: 'image/jpeg', ext: 'jpg', label: 'JPEG', quality: 0.92 },
         webp: { mime: 'image/webp', ext: 'webp', label: 'WebP', quality: 0.92 }
       };
 
-      function computeExportPixelSize(aspectVal, resVal, naturalW, naturalH) {
-        const targetRatio = aspectVal === 'auto'
-          ? (naturalW / naturalH)
-          : (EXPORT_ASPECT_RATIOS[aspectVal] || (naturalW / naturalH));
-
-        if (resVal === 'auto' && aspectVal === 'auto') {
-          return { outW: Math.round(naturalW * 2), outH: Math.round(naturalH * 2), targetRatio };
-        }
-        const longEdge = resVal === 'auto' ? 1920 : (EXPORT_LONG_EDGES[resVal] || 1920);
+      function computeExportPixelSize(aspectVal, resVal) {
+        const targetRatio = EXPORT_ASPECT_RATIOS[aspectVal] || (16 / 9);
+        const longEdge = EXPORT_LONG_EDGES[resVal] || 1920;
         if (targetRatio >= 1) {
           return { outW: longEdge, outH: Math.round(longEdge / targetRatio), targetRatio };
         }
@@ -3109,74 +3109,98 @@
       }
 
       function computeExportDimensions() {
-        const size = map.getSize();
         const includeSummaryPanel = els.exportLegendCheckbox.checked;
-        const aspectVal = els.exportAspectSelect.value;
-        const resVal = els.exportResolutionSelect.value;
+        const aspectVal = els.exportAspectSelect.value || '16:9';
+        const resVal = els.exportResolutionSelect.value || 'fhd';
         const formatVal = els.exportFormatSelect.value;
         const fmt = EXPORT_FORMAT_META[formatVal] || EXPORT_FORMAT_META.png;
+        const isPortrait = EXPORT_PORTRAIT_ASPECTS.has(aspectVal);
+        const { outW, outH, targetRatio } = computeExportPixelSize(aspectVal, resVal);
+        const hasCharts = state.records.length > 0;
+        const exportChartGap = 6;
 
+        if (isPortrait) {
+          // Portrait (3:4, 2:3, 3:5, 9:16): summary at top (Row 1: Overall Summary, Row 2: Period Summary Charts), large map at bottom
+          const logicalW = 900;
+          const logicalH = Math.round(logicalW / targetRatio);
+          const headerH = 36;
+          const kpiH = 48;
+          const exportChartH = 84;
+          const chartsBlockH = hasCharts ? (14 + exportChartH) : 0;
+          const topPanelH = includeSummaryPanel
+            ? (12 + headerH + 10 + 14 + kpiH + (chartsBlockH ? 10 + chartsBlockH : 0) + 12)
+            : 0;
+          const mapX = 0;
+          const mapY = topPanelH;
+          const mapW = logicalW;
+          const mapH = Math.max(280, logicalH - topPanelH);
+
+          return {
+            includeSummaryPanel, isPortrait, panelW: 0, topPanelH,
+            headerH, kpiH, exportChartH, exportChartGap,
+            logicalW, logicalH, mapX, mapY, mapW, mapH, outW, outH, fmt
+          };
+        }
+
+        // Landscape & Square (16:9, 5:3, 3:2, 4:3, 1:1): summary on left, large map on right
         const panelW = includeSummaryPanel ? 280 : 0;
         const headerH = 48;
         const kpiH = 94;
         const minChartH = 74;
-        const exportChartGap = 6;
-        const hasCharts = state.records.length > 0;
         const baseChartsH = hasCharts ? (14 + minChartH * 5 + exportChartGap * 4) : 0;
         const requiredPanelH = includeSummaryPanel
           ? (12 + headerH + 10 + kpiH + 10 + (baseChartsH ? baseChartsH + 12 : 12))
           : 0;
 
-        // Give the map a large share of the canvas (~75%+ on landscape)
-        const naturalH = Math.max(size.y || 720, requiredPanelH);
-        const naturalMapW = Math.max(size.x || 960, includeSummaryPanel ? Math.round(panelW * 3.0) : 960);
-        const naturalW = panelW + naturalMapW;
-        const { outW, outH, targetRatio } = computeExportPixelSize(aspectVal, resVal, naturalW, naturalH);
-
-        const desiredMinMapW = includeSummaryPanel
-          ? (targetRatio >= 1 ? Math.round(panelW * 2.6) : Math.round(panelW * 1.9))
-          : 720;
-        const minLogicalH = includeSummaryPanel
+        const desiredMinMapW = includeSummaryPanel ? Math.round(panelW * 2.6) : 720;
+        const logicalH = includeSummaryPanel
           ? Math.max(requiredPanelH, Math.ceil((panelW + desiredMinMapW) / targetRatio))
           : Math.max(720, Math.ceil(720 / targetRatio));
-        const logicalH = (aspectVal === 'auto') ? naturalH : minLogicalH;
         const logicalW = logicalH * targetRatio;
+        const mapX = panelW;
+        const mapY = 0;
         const mapW = Math.max(280, logicalW - panelW);
+        const mapH = logicalH;
 
-        // Stretch chart height cleanly to fill available vertical panel height without excess whitespace
         const availForCharts = logicalH - (12 + headerH + 10 + kpiH + 10 + 14 + 12);
         const exportChartH = hasCharts
           ? Math.max(minChartH, Math.min(118, Math.floor((availForCharts - exportChartGap * 4) / 5)))
           : minChartH;
 
         return {
-          includeSummaryPanel, panelW, headerH, kpiH, exportChartH, exportChartGap,
-          logicalW, logicalH, mapW, naturalW, naturalH, outW, outH, fmt
+          includeSummaryPanel, isPortrait, panelW, topPanelH: 0,
+          headerH, kpiH, exportChartH, exportChartGap,
+          logicalW, logicalH, mapX, mapY, mapW, mapH, outW, outH, fmt
         };
       }
 
       function updateExportPreviewMeta() {
         if (!els.exportDimPreview) return;
-        const cfg = computeExportDimensions();
-        const aspectVal = els.exportAspectSelect.value;
-        const resLabels = [
-          { val: 'auto', name: 'Auto' },
-          { val: 'hd', name: 'HD' },
-          { val: 'fhd', name: 'Full HD' },
-          { val: '2k', name: 'QHD (2K)' },
-          { val: '4k', name: '4K UHD' }
-        ];
+        const aspectVal = els.exportAspectSelect.value || '16:9';
         if (els.exportResolutionSelect) {
-          resLabels.forEach((item) => {
-            const opt = els.exportResolutionSelect.querySelector(`option[value="${item.val}"]`);
-            if (!opt) return;
-            const dims = computeExportPixelSize(aspectVal, item.val, cfg.naturalW, cfg.naturalH);
-            opt.textContent = `${item.name} (${dims.outW}×${dims.outH})`;
+          const prevVal = els.exportResolutionSelect.value || 'fhd';
+          const seen = new Set();
+          els.exportResolutionSelect.innerHTML = '';
+          EXPORT_RES_KEYS.forEach((key) => {
+            const dims = computeExportPixelSize(aspectVal, key);
+            const sig = `${dims.outW}x${dims.outH}`;
+            if (seen.has(sig)) return;
+            seen.add(sig);
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = `${dims.outW} × ${dims.outH} px`;
+            if (key === prevVal) opt.selected = true;
+            els.exportResolutionSelect.appendChild(opt);
           });
+          if (!els.exportResolutionSelect.value && els.exportResolutionSelect.options.length > 0) {
+            els.exportResolutionSelect.selectedIndex = 0;
+          }
         }
-        els.exportDimPreview.textContent = `Output: ${cfg.outW} × ${cfg.outH} px · ${cfg.fmt.label}`;
+        const cfg = computeExportDimensions();
+        const layoutTag = cfg.isPortrait ? 'Top summary' : 'Side summary';
+        els.exportDimPreview.textContent = `Output: ${cfg.outW} × ${cfg.outH} px · ${cfg.fmt.label}${cfg.includeSummaryPanel ? ' · ' + layoutTag : ''}`;
         if (els.exportBtnLabel) {
-          els.exportBtnLabel.textContent = `Export ${cfg.fmt.label}`;
+          els.exportBtnLabel.textContent = 'Export to Image';
         }
       }
 
@@ -3184,8 +3208,9 @@
         const preset = TILE_PRESETS[state.activeTileKey] || TILE_PRESETS.topo;
         const cfg = computeExportDimensions();
         const {
-          includeSummaryPanel, panelW, headerH, kpiH, exportChartH, exportChartGap,
-          logicalW: totalW, logicalH: totalH, mapW, outW, outH, fmt
+          includeSummaryPanel, isPortrait, panelW, topPanelH,
+          headerH, kpiH, exportChartH, exportChartGap,
+          logicalW: totalW, logicalH: totalH, mapX, mapY, mapW, mapH, outW, outH, fmt
         } = cfg;
 
         els.exportPngBtn.disabled = true;
@@ -3222,7 +3247,7 @@
             const routeBounds = L.latLngBounds(visiblePts);
             const padPx = 24;
             const availW = Math.max(80, mapW - padPx * 2);
-            const availH = Math.max(80, totalH - padPx * 2);
+            const availH = Math.max(80, mapH - padPx * 2);
             const maxAllowedZ = Math.min(preset.maxZoom || 18, 17);
 
             const refZ = 10;
@@ -3242,7 +3267,7 @@
           }
 
           const halfW = (mapW / 2) / tileScale;
-          const halfH = (totalH / 2) / tileScale;
+          const halfH = (mapH / 2) / tileScale;
           const mapMinX = centerWorld.x - halfW;
           const mapMaxX = centerWorld.x + halfW;
           const mapMinY = centerWorld.y - halfH;
@@ -3263,14 +3288,14 @@
           ctx.fillRect(0, 0, outW, outH);
           ctx.scale(outW / totalW, outH / totalH);
 
-          // --- RIGHT SIDE: MAP TILES & ROUTES ---
+          // --- MAP AREA (RIGHT SIDE FOR LANDSCAPE/SQUARE, BOTTOM AREA FOR PORTRAIT) ---
           ctx.save();
           ctx.beginPath();
-          ctx.rect(panelW, 0, mapW, totalH);
+          ctx.rect(mapX, mapY, mapW, mapH);
           ctx.clip();
 
           ctx.fillStyle = preset.isDark ? '#1e293b' : '#e2e8f0';
-          ctx.fillRect(panelW, 0, mapW, totalH);
+          ctx.fillRect(mapX, mapY, mapW, mapH);
 
           const drawTileLayer = async (urlTemplate) => {
             const subs = ['a', 'b', 'c'];
@@ -3285,8 +3310,8 @@
                   .replace('{z}', String(tileZoom))
                   .replace('{y}', String(ty))
                   .replace('{x}', String(wrappedX));
-                const drawX = panelW + (tx * tileSize - mapMinX) * tileScale;
-                const drawY = (ty * tileSize - mapMinY) * tileScale;
+                const drawX = mapX + (tx * tileSize - mapMinX) * tileScale;
+                const drawY = mapY + (ty * tileSize - mapMinY) * tileScale;
                 jobs.push(loadTileImage(tileUrl).then((img) => ({ img, drawX, drawY })));
               }
             }
@@ -3327,8 +3352,8 @@
                 ctx.beginPath();
                 for (let p = 0; p < seg.length; p++) {
                   const pt = map.project(L.latLng(seg[p][0], seg[p][1]), tileZoom);
-                  const px = panelW + (pt.x - mapMinX) * tileScale;
-                  const py = (pt.y - mapMinY) * tileScale;
+                  const px = mapX + (pt.x - mapMinX) * tileScale;
+                  const py = mapY + (pt.y - mapMinY) * tileScale;
                   if (p === 0) ctx.moveTo(px, py);
                   else ctx.lineTo(px, py);
                 }
@@ -3350,54 +3375,8 @@
           ctx.fillText(attrText, totalW - 126, totalH - 9);
           ctx.restore();
 
-          // --- LEFT SIDE: OVERALL & YEARLY SUMMARY PANEL ---
+          // --- SUMMARY PANEL (TOP AREA FOR PORTRAIT, LEFT SIDE FOR LANDSCAPE/SQUARE) ---
           if (includeSummaryPanel) {
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(0, 0, panelW, totalH);
-
-            // Divider border between summary panel and map
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(panelW - 0.5, 0);
-            ctx.lineTo(panelW - 0.5, totalH);
-            ctx.stroke();
-
-            const padX = 12;
-            const innerW = panelW - padX * 2;
-            let curY = 12;
-
-            // Header Banner
-            ctx.fillStyle = '#0f172a';
-            drawRoundedRect(ctx, padX, curY, innerW, headerH, 8);
-            ctx.fill();
-
-            ctx.fillStyle = '#f97316';
-            drawRoundedRect(ctx, padX + 9, curY + 11, 26, 26, 6);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '700 12px Inter, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('▲', padX + 22, curY + 24);
-
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'alphabetic';
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '700 12.5px Inter, sans-serif';
-            ctx.fillText('TrailLog — Summary', padX + 43, curY + 22);
-
-            const now = new Date();
-            const exportDateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-            const visRangeText = visibleEntries.length > 0
-              ? `${visibleEntries[visibleEntries.length - 1].key}–${visibleEntries[0].key}`
-              : 'No periods';
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '500 9.5px Inter, sans-serif';
-            ctx.fillText(`${visRangeText} · ${exportDateStr}`, padX + 43, curY + 37);
-            curY += headerH + 10;
-
-            // Overall Summary KPI Cards (5 metrics)
             let visRecs = 0, visKm = 0, visElev = 0, visDescent = 0, visHours = 0;
             visibleEntries.forEach((e) => {
               visRecs += e.count;
@@ -3407,77 +3386,226 @@
               visHours += e.hours;
             });
 
-            const kpiGap = 6;
-            const kpiCardH = 44;
-            const row1W = (innerW - kpiGap) / 2;
-            const row1 = [
-              { label: 'RECORDS', val: visRecs.toLocaleString('en-GB'), unit: 'hikes' },
-              { label: 'DISTANCE', val: visKm.toFixed(1), unit: 'km' }
-            ];
-            row1.forEach((k, idx) => {
-              const kx = padX + idx * (row1W + kpiGap);
-              ctx.fillStyle = '#ffffff';
-              ctx.strokeStyle = '#e2e8f0';
-              ctx.lineWidth = 1;
-              drawRoundedRect(ctx, kx, curY, row1W, kpiCardH, 7);
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = '#64748b';
-              ctx.font = '600 8px Inter, sans-serif';
-              ctx.fillText(k.label, kx + 8, curY + 14);
-              ctx.fillStyle = '#0f172a';
-              ctx.font = '700 14px Inter, sans-serif';
-              ctx.fillText(k.val, kx + 8, curY + 34);
-              const valW = ctx.measureText(k.val).width;
-              ctx.fillStyle = '#64748b';
-              ctx.font = '500 9.5px Inter, sans-serif';
-              ctx.fillText(k.unit, kx + 11 + valW, curY + 34);
-            });
+            const now = new Date();
+            const exportDateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+            const visRangeText = visibleEntries.length > 0
+              ? `${visibleEntries[visibleEntries.length - 1].key}–${visibleEntries[0].key}`
+              : 'No periods';
 
-            const row2Y = curY + kpiCardH + kpiGap;
-            const row2W = (innerW - kpiGap * 2) / 3;
-            const row2 = [
-              { label: 'DURATION', val: visHours.toFixed(1), unit: 'h' },
-              { label: 'ASCENT', val: Math.round(visElev).toLocaleString('en-GB'), unit: 'm' },
-              { label: 'DESCENT', val: Math.round(visDescent).toLocaleString('en-GB'), unit: 'm' }
-            ];
-            row2.forEach((k, idx) => {
-              const kx = padX + idx * (row2W + kpiGap);
-              ctx.fillStyle = '#ffffff';
-              ctx.strokeStyle = '#e2e8f0';
-              ctx.lineWidth = 1;
-              drawRoundedRect(ctx, kx, row2Y, row2W, kpiCardH, 7);
-              ctx.fill();
-              ctx.stroke();
-              ctx.fillStyle = '#64748b';
-              ctx.font = '600 7.5px Inter, sans-serif';
-              ctx.fillText(k.label, kx + 7, row2Y + 14);
-              ctx.fillStyle = '#0f172a';
-              ctx.font = '700 12px Inter, sans-serif';
-              ctx.fillText(k.val, kx + 7, row2Y + 34);
-              const valW = ctx.measureText(k.val).width;
-              ctx.fillStyle = '#64748b';
-              ctx.font = '500 9px Inter, sans-serif';
-              ctx.fillText(k.unit, kx + 9 + valW, row2Y + 34);
-            });
-            curY += kpiH + 10;
+            if (isPortrait) {
+              // Portrait Top Summary Area
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(0, 0, totalW, topPanelH);
 
-            // Summary Charts (All 5 aligned vector bar charts: Records, Total Hours, Distance, Ascent, Descent)
-            if (entries.length > 0) {
+              // Horizontal divider border between top summary and bottom map
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(0, topPanelH - 0.5);
+              ctx.lineTo(totalW, topPanelH - 0.5);
+              ctx.stroke();
+
+              const padX = 14;
+              const innerW = totalW - padX * 2;
+              let curY = 12;
+
+              // Compact Header Bar
+              ctx.fillStyle = '#0f172a';
+              drawRoundedRect(ctx, padX, curY, innerW, headerH, 8);
+              ctx.fill();
+
+              ctx.fillStyle = '#f97316';
+              drawRoundedRect(ctx, padX + 9, curY + 6, 24, 24, 6);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.font = '700 11px Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('▲', padX + 21, curY + 18);
+
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillStyle = '#ffffff';
+              ctx.font = '700 13.5px Inter, sans-serif';
+              ctx.fillText('TrailLog — Hiking Summary', padX + 41, curY + 18);
+
+              ctx.textAlign = 'right';
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '500 10.5px Inter, sans-serif';
+              ctx.fillText(`${visRangeText} · ${exportDateStr}`, padX + innerW - 12, curY + 18);
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'alphabetic';
+              curY += headerH + 10;
+
+              // 1st Row: Overall Summary (5 KPI cards in one row)
               ctx.fillStyle = '#475569';
-              ctx.font = '700 9px Inter, sans-serif';
-              ctx.fillText(`${sumGran.toUpperCase()} SUMMARY CHARTS`, padX, curY + 8);
+              ctx.font = '700 9.5px Inter, sans-serif';
+              ctx.fillText('OVERALL SUMMARY', padX, curY + 9);
               curY += 14;
 
-              const chrono = [...entries].reverse();
-              const chartGap = exportChartGap;
-              const chartH = exportChartH;
+              const kpiGap = 8;
+              const kpiW = (innerW - kpiGap * 4) / 5;
+              const kpis = [
+                { label: 'RECORDS', val: visRecs.toLocaleString('en-GB'), unit: 'hikes' },
+                { label: 'DISTANCE', val: visKm.toFixed(1), unit: 'km' },
+                { label: 'DURATION', val: visHours.toFixed(1), unit: 'h' },
+                { label: 'ASCENT', val: Math.round(visElev).toLocaleString('en-GB'), unit: 'm' },
+                { label: 'DESCENT', val: Math.round(visDescent).toLocaleString('en-GB'), unit: 'm' }
+              ];
+              kpis.forEach((k, idx) => {
+                const kx = padX + idx * (kpiW + kpiGap);
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                drawRoundedRect(ctx, kx, curY, kpiW, kpiH, 7);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 8.5px Inter, sans-serif';
+                ctx.fillText(k.label, kx + 10, curY + 15);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 15px Inter, sans-serif';
+                ctx.fillText(k.val, kx + 10, curY + 37);
+                const valW = ctx.measureText(k.val).width;
+                ctx.fillStyle = '#64748b';
+                ctx.font = '500 10px Inter, sans-serif';
+                ctx.fillText(k.unit, kx + 14 + valW, curY + 37);
+              });
+              curY += kpiH + 10;
 
-              drawExportMiniBarChart(ctx, padX, curY, innerW, chartH, 'Records', chrono, (e) => e.count, true);
-              drawExportMiniBarChart(ctx, padX, curY + (chartH + chartGap) * 1, innerW, chartH, 'Total Hours (h)', chrono, (e) => Number(e.hours.toFixed(1)), false);
-              drawExportMiniBarChart(ctx, padX, curY + (chartH + chartGap) * 2, innerW, chartH, 'Distance (km)', chrono, (e) => Number(e.km.toFixed(1)), false);
-              drawExportMiniBarChart(ctx, padX, curY + (chartH + chartGap) * 3, innerW, chartH, 'Ascent (m)', chrono, (e) => Math.round(e.elev), true);
-              drawExportMiniBarChart(ctx, padX, curY + (chartH + chartGap) * 4, innerW, chartH, 'Descent (m)', chrono, (e) => Math.round(e.descent), true);
+              // 2nd Row: Yearly / Quarterly / Monthly Summary (all 5 charts in one row)
+              if (entries.length > 0) {
+                ctx.fillStyle = '#475569';
+                ctx.font = '700 9.5px Inter, sans-serif';
+                ctx.fillText(`${sumGran.toUpperCase()} SUMMARY`, padX, curY + 9);
+                curY += 14;
+
+                const chrono = [...entries].reverse();
+                const chartGap = exportChartGap;
+                const chartH = exportChartH;
+                const chartW = (innerW - chartGap * 4) / 5;
+
+                drawExportMiniBarChart(ctx, padX + (chartW + chartGap) * 0, curY, chartW, chartH, 'Records', chrono, (e) => e.count, true);
+                drawExportMiniBarChart(ctx, padX + (chartW + chartGap) * 1, curY, chartW, chartH, 'Total Hours (h)', chrono, (e) => Number(e.hours.toFixed(1)), false);
+                drawExportMiniBarChart(ctx, padX + (chartW + chartGap) * 2, curY, chartW, chartH, 'Distance (km)', chrono, (e) => Number(e.km.toFixed(1)), false);
+                drawExportMiniBarChart(ctx, padX + (chartW + chartGap) * 3, curY, chartW, chartH, 'Ascent (m)', chrono, (e) => Math.round(e.elev), true);
+                drawExportMiniBarChart(ctx, padX + (chartW + chartGap) * 4, curY, chartW, chartH, 'Descent (m)', chrono, (e) => Math.round(e.descent), true);
+              }
+            } else {
+              // Landscape & Square Left Summary Panel
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(0, 0, panelW, totalH);
+
+              // Divider border between summary panel and map
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(panelW - 0.5, 0);
+              ctx.lineTo(panelW - 0.5, totalH);
+              ctx.stroke();
+
+              const padX = 12;
+              const innerW = panelW - padX * 2;
+              let curY = 12;
+
+              // Header Banner
+              ctx.fillStyle = '#0f172a';
+              drawRoundedRect(ctx, padX, curY, innerW, headerH, 8);
+              ctx.fill();
+
+              ctx.fillStyle = '#f97316';
+              drawRoundedRect(ctx, padX + 9, curY + 11, 26, 26, 6);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.font = '700 12px Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('▲', padX + 22, curY + 24);
+
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'alphabetic';
+              ctx.fillStyle = '#ffffff';
+              ctx.font = '700 12.5px Inter, sans-serif';
+              ctx.fillText('TrailLog — Summary', padX + 43, curY + 22);
+
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '500 9.5px Inter, sans-serif';
+              ctx.fillText(`${visRangeText} · ${exportDateStr}`, padX + 43, curY + 37);
+              curY += headerH + 10;
+
+              // Overall Summary KPI Cards (5 metrics)
+              const kpiGap = 6;
+              const kpiCardH = 44;
+              const row1W = (innerW - kpiGap) / 2;
+              const row1 = [
+                { label: 'RECORDS', val: visRecs.toLocaleString('en-GB'), unit: 'hikes' },
+                { label: 'DISTANCE', val: visKm.toFixed(1), unit: 'km' }
+              ];
+              row1.forEach((k, idx) => {
+                const kx = padX + idx * (row1W + kpiGap);
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                drawRoundedRect(ctx, kx, curY, row1W, kpiCardH, 7);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 8px Inter, sans-serif';
+                ctx.fillText(k.label, kx + 8, curY + 14);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 14px Inter, sans-serif';
+                ctx.fillText(k.val, kx + 8, curY + 34);
+                const valW = ctx.measureText(k.val).width;
+                ctx.fillStyle = '#64748b';
+                ctx.font = '500 9.5px Inter, sans-serif';
+                ctx.fillText(k.unit, kx + 11 + valW, curY + 34);
+              });
+
+              const row2Y = curY + kpiCardH + kpiGap;
+              const row2W = (innerW - kpiGap * 2) / 3;
+              const row2 = [
+                { label: 'DURATION', val: visHours.toFixed(1), unit: 'h' },
+                { label: 'ASCENT', val: Math.round(visElev).toLocaleString('en-GB'), unit: 'm' },
+                { label: 'DESCENT', val: Math.round(visDescent).toLocaleString('en-GB'), unit: 'm' }
+              ];
+              row2.forEach((k, idx) => {
+                const kx = padX + idx * (row2W + kpiGap);
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                drawRoundedRect(ctx, kx, row2Y, row2W, kpiCardH, 7);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 7.5px Inter, sans-serif';
+                ctx.fillText(k.label, kx + 7, row2Y + 14);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 12px Inter, sans-serif';
+                ctx.fillText(k.val, kx + 7, row2Y + 34);
+                const valW = ctx.measureText(k.val).width;
+                ctx.fillStyle = '#64748b';
+                ctx.font = '500 9px Inter, sans-serif';
+                ctx.fillText(k.unit, kx + 9 + valW, row2Y + 34);
+              });
+              curY += kpiH + 10;
+
+              // Summary Charts (All 5 aligned vector bar charts: Records, Total Hours, Distance, Ascent, Descent)
+              if (entries.length > 0) {
+                ctx.fillStyle = '#475569';
+                ctx.font = '700 9px Inter, sans-serif';
+                ctx.fillText(`${sumGran.toUpperCase()} SUMMARY CHARTS`, padX, curY + 8);
+                curY += 14;
+
+                const chrono = [...entries].reverse();
+                const chartGap = exportChartGap;
+                const chartH = exportChartH;
+
+                drawExportMiniBarChart(ctx, padX, curY, innerW, chartH, 'Records', chrono, (e) => e.count, true);
+                drawExportMiniBarChart(ctx, padX, curY + (chartH + chartGap) * 1, innerW, chartH, 'Total Hours (h)', chrono, (e) => Number(e.hours.toFixed(1)), false);
+                drawExportMiniBarChart(ctx, padX, curY + (chartH + chartGap) * 2, innerW, chartH, 'Distance (km)', chrono, (e) => Number(e.km.toFixed(1)), false);
+                drawExportMiniBarChart(ctx, padX, curY + (chartH + chartGap) * 3, innerW, chartH, 'Ascent (m)', chrono, (e) => Math.round(e.elev), true);
+                drawExportMiniBarChart(ctx, padX, curY + (chartH + chartGap) * 4, innerW, chartH, 'Descent (m)', chrono, (e) => Math.round(e.descent), true);
+              }
             }
           }
 
@@ -3490,6 +3618,8 @@
           els.exportPreviewImg.src = dataUrl;
           els.downloadPngLink.href = dataUrl;
           els.downloadPngLink.download = fileName;
+          const dlLbl = document.getElementById('downloadModalBtnLabel');
+          if (dlLbl) dlLbl.textContent = `Download ${fmt.label}`;
           els.exportMetaText.textContent = `${canvas.width} × ${canvas.height} px · ${fmt.label} · ${preset.name}${includeSummaryPanel ? ' + Summary' : ''}`;
           els.exportModal.classList.remove('hidden');
 
@@ -3759,8 +3889,8 @@
         });
 
         els.exportLegendCheckbox.checked = true;
-        els.exportAspectSelect.value = 'auto';
-        els.exportResolutionSelect.value = 'auto';
+        els.exportAspectSelect.value = '16:9';
+        els.exportResolutionSelect.value = 'fhd';
         els.exportFormatSelect.value = 'png';
         updateExportPreviewMeta();
 
