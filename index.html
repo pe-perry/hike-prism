@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrailLog — Hiking GPX Route Visualiser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow: hidden;
+    }
+    #map {
+      width: 100%;
+      height: calc(100vh - 56px);
+      min-height: 520px;
+      background: #e2e8f0;
+      z-index: 1;
+    }
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .drop-active {
+      border-color: #ea580c !important;
+      background-color: #fff7ed !important;
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 10px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18);
+      font-family: 'Inter', sans-serif;
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 0;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      background: transparent;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 2px;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Header -->
+  <header class="h-14 bg-slate-900 text-white px-4 flex items-center justify-between border-b border-slate-800 shrink-0 z-30">
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="toggleSidebarBtn" type="button" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-800 text-slate-300" title="Toggle control panel" aria-label="Toggle control panel">
+        <i data-lucide="panel-left" class="w-5 h-5"></i>
+      </button>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-rose-600 flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="mountain" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm font-semibold tracking-tight leading-tight">TrailLog</h1>
+          <p class="text-[11px] text-slate-400 leading-tight hidden sm:block">Hiking GPX Route Visualiser</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="loadSampleBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span>Sample Hikes</span>
+      </button>
+      <button id="fitBoundsBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Fit map to visible routes">
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-sky-400"></i>
+        <span class="hidden sm:inline">Fit Routes</span>
+      </button>
+      <button id="exportPngBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-orange-600 hover:bg-orange-500 text-white shadow-sm transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Export PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex flex-1 min-h-0 relative overflow-hidden">
+
+    <!-- Sidebar Panel -->
+    <aside id="sidebar" class="w-80 sm:w-96 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20 absolute lg:relative inset-y-0 left-0 transform transition-transform duration-200 ease-out shadow-xl lg:shadow-none">
+      <div class="flex-1 overflow-y-auto sidebar-scroll p-4 space-y-5">
+
+        <!-- 1. Upload GPX Files / Folder -->
+        <section>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-slate-400"></i>
+              Import GPX Records
+            </h2>
+            <button id="clearAllBtn" type="button" class="text-xs text-slate-400 hover:text-rose-600 font-medium transition hidden">
+              Clear All
+            </button>
+          </div>
+
+          <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center bg-slate-50/70 hover:border-slate-400 transition">
+            <p class="text-xs text-slate-600 font-medium mb-1">Drop <code class="px-1 py-0.5 bg-slate-200/70 rounded text-[11px]">.gpx</code> files or folders here</p>
+            <p class="text-[11px] text-slate-400 mb-3">Years are detected from the first 4 digits of each filename (e.g. <span class="font-mono text-slate-500">2026_maclehose.gpx</span>)</p>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label for="gpxFilesInput" class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition shadow-sm">
+                <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+                <span>GPX Files</span>
+              </label>
+              <input id="gpxFilesInput" type="file" accept=".gpx,application/gpx+xml" multiple class="hidden" />
+
+              <label for="gpxFolderInput" class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition shadow-sm">
+                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-amber-600"></i>
+                <span>Select Folder</span>
+              </label>
+              <input id="gpxFolderInput" type="file" webkitdirectory directory multiple class="hidden" />
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="progressWrap" class="hidden mt-2.5 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-600 mb-1">
+              <span id="progressLabel" class="font-medium truncate">Parsing GPX files…</span>
+              <span id="progressPct" class="font-mono text-slate-500">0%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-orange-500 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Overall Summary Strip -->
+        <section class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <div class="text-[11px] font-medium text-slate-500">Visible / Total Records</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="statVisibleRecords" class="text-lg font-bold text-slate-900">0</span>
+              <span class="text-xs text-slate-400">/ <span id="statTotalRecords">0</span></span>
+            </div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <div class="text-[11px] font-medium text-slate-500">Visible / Total Distance</div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="statVisibleKm" class="text-lg font-bold text-slate-900">0.0</span>
+              <span class="text-xs text-slate-400">km</span>
+              <span class="text-[11px] text-slate-400 ml-0.5">(<span id="statTotalKm">0.0</span>)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Year Filter & Yearly Summary -->
+        <section>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-slate-400"></i>
+              Years &amp; Yearly Summary
+            </h2>
+            <div id="yearQuickActions" class="flex items-center gap-1">
+              <button id="selectAllYearsBtn" type="button" class="px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition">All</button>
+              <button id="selectLatestYearBtn" type="button" class="px-1.5 py-0.5 text-[11px] font-medium text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded transition">Latest</button>
+              <button id="selectNoYearsBtn" type="button" class="px-1.5 py-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded transition">None</button>
+            </div>
+          </div>
+
+          <div id="yearlySummaryContainer" class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <div id="emptyYearsState" class="p-5 text-center text-xs text-slate-400">
+              No GPX records loaded yet. Upload files, pick a folder, or click <span class="font-medium text-slate-600">Sample Hikes</span> above.
+            </div>
+            <div id="yearlyTableWrap" class="hidden">
+              <div class="grid grid-cols-[auto_1fr_auto_auto] gap-2 px-3 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                <span class="w-4"></span>
+                <span>Year</span>
+                <span class="text-right">Records</span>
+                <span class="text-right w-16">Total km</span>
+              </div>
+              <div id="yearlyList" class="divide-y divide-slate-100 max-h-60 overflow-y-auto sidebar-scroll"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Sampling Controls -->
+        <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-400"></i>
+              Point Sampling
+            </h2>
+            <span id="samplingReductionBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0% reduced</span>
+          </div>
+
+          <div>
+            <label for="samplingModeSelect" class="block text-[11px] font-medium text-slate-600 mb-1">Algorithm</label>
+            <select id="samplingModeSelect" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500">
+              <option value="auto" selected>Auto Adaptive (Target ~40k pts)</option>
+              <option value="dp">Douglas-Peucker (Shape-Preserving)</option>
+              <option value="stride">Uniform Stride (Every Nth Point)</option>
+              <option value="none">Full Resolution (No Sampling)</option>
+            </select>
+          </div>
+
+          <div id="samplingParamWrap" class="hidden">
+            <div class="flex items-center justify-between text-[11px] text-slate-600 mb-1">
+              <span id="samplingParamLabel">Simplification Tolerance</span>
+              <span id="samplingParamValue" class="font-mono font-semibold text-slate-800">20 m</span>
+            </div>
+            <input id="samplingParamSlider" type="range" min="5" max="150" step="5" value="20" class="w-full accent-orange-600 cursor-pointer" />
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200/70">
+            <span>Raw pts: <strong id="statRawPoints" class="text-slate-700 font-mono">0</strong></span>
+            <span>Rendered: <strong id="statRenderedPoints" class="text-slate-700 font-mono">0</strong></span>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            Kilometre totals are always calculated from full raw GPX points before sampling.
+          </p>
+        </section>
+
+        <!-- 5. Route Styling -->
+        <section class="border border-slate-200 rounded-xl p-3.5 bg-white space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="palette" class="w-3.5 h-3.5 text-slate-400"></i>
+            Route Colours &amp; Weight
+          </h2>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex items-center gap-2">
+              <input id="latestColorInput" type="color" value="#ff3b30" title="Latest year route colour" />
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-slate-800 leading-tight">Latest Year</div>
+                <div class="text-[10px] text-slate-400">Sharper highlight</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="olderColorInput" type="color" value="#1e293b" title="Earlier years route colour" />
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-slate-800 leading-tight">Earlier Years</div>
+                <div class="text-[10px] text-slate-400">Darker base</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-600 mb-1">
+                <span>Latest width</span>
+                <span id="latestWidthVal" class="font-mono">3.2px</span>
+              </div>
+              <input id="latestWidthSlider" type="range" min="1.5" max="7" step="0.5" value="3.2" class="w-full accent-orange-600 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-600 mb-1">
+                <span>Earlier opacity</span>
+                <span id="olderOpacityVal" class="font-mono">60%</span>
+              </div>
+              <input id="olderOpacitySlider" type="range" min="15" max="100" step="5" value="60" class="w-full accent-slate-700 cursor-pointer" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Map Tiles & Export Options -->
+        <section class="border border-slate-200 rounded-xl p-3.5 bg-white space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-slate-400"></i>
+            Map Tiles &amp; PNG Export
+          </h2>
+
+          <div>
+            <label for="tileStyleSelect" class="block text-[11px] font-medium text-slate-600 mb-1">Basemap Style</label>
+            <select id="tileStyleSelect" class="w-full text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500">
+              <option value="topo" selected>Topographic (ArcGIS World Topo)</option>
+              <option value="light">Light Grey Canvas (Minimal)</option>
+              <option value="dark">Dark Grey Canvas (High Contrast)</option>
+              <option value="imagery">Satellite Imagery</option>
+              <option value="street">Street Map</option>
+              <option value="relief">Shaded Relief (Terrain)</option>
+              <option value="natgeo">National Geographic</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+              <input id="exportLegendCheckbox" type="checkbox" checked class="rounded border-slate-300 text-orange-600 focus:ring-orange-500" />
+              <span>Include legend in PNG</span>
+            </label>
+            <select id="exportScaleSelect" class="text-[11px] rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-700">
+              <option value="1">1x PNG</option>
+              <option value="2" selected>2x High-Res</option>
+            </select>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- Map Container -->
+    <main class="flex-1 relative min-w-0 bg-slate-200">
+      <div id="map"></div>
+
+      <!-- Floating Map Legend -->
+      <div id="mapLegend" class="hidden sm:flex items-center gap-4 absolute bottom-5 left-5 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-xl px-3.5 py-2 shadow-md text-xs text-slate-700 pointer-events-auto">
+        <div class="flex items-center gap-2">
+          <span id="legendLatestSwatch" class="inline-block w-5 h-1 rounded-full" style="background:#ff3b30;"></span>
+          <span id="legendLatestText" class="font-medium">Latest Year</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="legendOlderSwatch" class="inline-block w-5 h-1 rounded-full" style="background:#1e293b;opacity:0.6;"></span>
+          <span class="text-slate-500">Earlier Years</span>
+        </div>
+      </div>
+
+      <!-- Floating Quick Tile Pills (Top Right) -->
+      <div class="absolute top-3 right-3 z-[400] hidden md:flex items-center gap-1 bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-xl p-1 shadow-md">
+        <button data-tile="topo" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition bg-slate-900 text-white">Topo</button>
+        <button data-tile="light" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Light</button>
+        <button data-tile="dark" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Dark</button>
+        <button data-tile="imagery" type="button" class="tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100">Satellite</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- PNG Export Preview Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900">Exported Map Preview</h3>
+          <p id="exportMetaText" class="text-xs text-slate-500">Ready to download as PNG</p>
+        </div>
+        <button id="closeExportModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-100 flex-1 overflow-auto flex items-center justify-center">
+        <img id="exportPreviewImg" alt="Exported hiking map preview" class="max-w-full h-auto rounded-lg shadow-md border border-slate-300 bg-white" />
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2 bg-white">
+        <button id="closeExportModalBtn2" type="button" class="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Close</button>
+        <a id="downloadPngLink" href="#" download="hiking-routes.png" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-orange-600 hover:bg-orange-500 text-white shadow-sm transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Download PNG</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[1100] max-w-sm bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- ArcGIS Keyless MapServer Tile Presets (CORS-enabled, no-referrer safe) ---
+      const TILE_PRESETS = {
+        topo: {
+          name: 'Topographic',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+          overlayUrl: null,
+          maxZoom: 18,
+          isDark: false,
+          attribution: 'Tiles &copy; Esri — World Topographic Map'
+        },
+        light: {
+          name: 'Light Grey Canvas',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          overlayUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+          maxZoom: 16,
+          isDark: false,
+          attribution: 'Tiles &copy; Esri — Light Gray Canvas'
+        },
+        dark: {
+          name: 'Dark Grey Canvas',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          overlayUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+          maxZoom: 16,
+          isDark: true,
+          attribution: 'Tiles &copy; Esri — Dark Gray Canvas'
+        },
+        imagery: {
+          name: 'Satellite Imagery',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          overlayUrl: null,
+          maxZoom: 18,
+          isDark: true,
+          attribution: 'Tiles &copy; Esri — World Imagery'
+        },
+        street: {
+          name: 'Street Map',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+          overlayUrl: null,
+          maxZoom: 18,
+          isDark: false,
+          attribution: 'Tiles &copy; Esri — World Street Map'
+        },
+        relief: {
+          name: 'Shaded Relief',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',
+          overlayUrl: null,
+          maxZoom: 13,
+          isDark: false,
+          attribution: 'Tiles &copy; Esri — World Shaded Relief'
+        },
+        natgeo: {
+          name: 'National Geographic',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}',
+          overlayUrl: null,
+          maxZoom: 16,
+          isDark: false,
+          attribution: 'Tiles &copy; Esri — National Geographic'
+        }
+      };
+
+      // --- Application State ---
+      const state = {
+        records: [],           // { id, fileName, year, segments: [[lat,lng],...], distanceKm, elevGainM, rawPointCount, sampledSegments }
+        selectedYears: new Set(),
+        latestYear: null,      // string e.g. "2026"
+        samplingMode: 'auto',  // 'auto' | 'dp' | 'stride' | 'none'
+        dpToleranceM: 20,
+        strideStep: 5,
+        latestColor: '#ff3b30',
+        olderColor: '#1e293b',
+        latestWidth: 3.2,
+        olderOpacity: 0.60,
+        activeTileKey: 'topo',
+        sidebarOpen: true
+      };
+
+      // --- DOM References ---
+      const els = {
+        sidebar: document.getElementById('sidebar'),
+        toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+        dropZone: document.getElementById('dropZone'),
+        gpxFilesInput: document.getElementById('gpxFilesInput'),
+        gpxFolderInput: document.getElementById('gpxFolderInput'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        loadSampleBtn: document.getElementById('loadSampleBtn'),
+        fitBoundsBtn: document.getElementById('fitBoundsBtn'),
+        exportPngBtn: document.getElementById('exportPngBtn'),
+        progressWrap: document.getElementById('progressWrap'),
+        progressLabel: document.getElementById('progressLabel'),
+        progressPct: document.getElementById('progressPct'),
+        progressBar: document.getElementById('progressBar'),
+        statVisibleRecords: document.getElementById('statVisibleRecords'),
+        statTotalRecords: document.getElementById('statTotalRecords'),
+        statVisibleKm: document.getElementById('statVisibleKm'),
+        statTotalKm: document.getElementById('statTotalKm'),
+        emptyYearsState: document.getElementById('emptyYearsState'),
+        yearlyTableWrap: document.getElementById('yearlyTableWrap'),
+        yearlyList: document.getElementById('yearlyList'),
+        selectAllYearsBtn: document.getElementById('selectAllYearsBtn'),
+        selectLatestYearBtn: document.getElementById('selectLatestYearBtn'),
+        selectNoYearsBtn: document.getElementById('selectNoYearsBtn'),
+        samplingModeSelect: document.getElementById('samplingModeSelect'),
+        samplingParamWrap: document.getElementById('samplingParamWrap'),
+        samplingParamLabel: document.getElementById('samplingParamLabel'),
+        samplingParamValue: document.getElementById('samplingParamValue'),
+        samplingParamSlider: document.getElementById('samplingParamSlider'),
+        samplingReductionBadge: document.getElementById('samplingReductionBadge'),
+        statRawPoints: document.getElementById('statRawPoints'),
+        statRenderedPoints: document.getElementById('statRenderedPoints'),
+        latestColorInput: document.getElementById('latestColorInput'),
+        olderColorInput: document.getElementById('olderColorInput'),
+        latestWidthSlider: document.getElementById('latestWidthSlider'),
+        latestWidthVal: document.getElementById('latestWidthVal'),
+        olderOpacitySlider: document.getElementById('olderOpacitySlider'),
+        olderOpacityVal: document.getElementById('olderOpacityVal'),
+        tileStyleSelect: document.getElementById('tileStyleSelect'),
+        exportLegendCheckbox: document.getElementById('exportLegendCheckbox'),
+        exportScaleSelect: document.getElementById('exportScaleSelect'),
+        legendLatestSwatch: document.getElementById('legendLatestSwatch'),
+        legendLatestText: document.getElementById('legendLatestText'),
+        legendOlderSwatch: document.getElementById('legendOlderSwatch'),
+        exportModal: document.getElementById('exportModal'),
+        exportPreviewImg: document.getElementById('exportPreviewImg'),
+        exportMetaText: document.getElementById('exportMetaText'),
+        downloadPngLink: document.getElementById('downloadPngLink'),
+        closeExportModalBtn: document.getElementById('closeExportModalBtn'),
+        closeExportModalBtn2: document.getElementById('closeExportModalBtn2'),
+        toast: document.getElementById('toast'),
+        toastText: document.getElementById('toastText')
+      };
+
+      // --- Initialise Leaflet Map (Centred on Sha Tin, Hong Kong) ---
+      const canvasRenderer = L.canvas({ padding: 0.5 });
+      const map = L.map('map', {
+        center: [22.3833, 114.1833],
+        zoom: 12,
+        preferCanvas: true,
+        zoomControl: true
+      });
+
+      let baseTileLayer = null;
+      let overlayTileLayer = null;
+      const olderLayerGroup = L.layerGroup().addTo(map);
+      const latestLayerGroup = L.layerGroup().addTo(map);
+
+      function setMapTile(key) {
+        const preset = TILE_PRESETS[key] || TILE_PRESETS.topo;
+        state.activeTileKey = key;
+
+        if (baseTileLayer) map.removeLayer(baseTileLayer);
+        if (overlayTileLayer) {
+          map.removeLayer(overlayTileLayer);
+          overlayTileLayer = null;
+        }
+
+        baseTileLayer = L.tileLayer(preset.url, {
+          maxZoom: preset.maxZoom,
+          attribution: preset.attribution,
+          crossOrigin: true
+        }).addTo(map);
+
+        if (preset.overlayUrl) {
+          overlayTileLayer = L.tileLayer(preset.overlayUrl, {
+            maxZoom: preset.maxZoom,
+            crossOrigin: true,
+            pane: 'overlayPane'
+          }).addTo(map);
+        }
+
+        els.tileStyleSelect.value = key;
+        document.querySelectorAll('.tile-pill').forEach((btn) => {
+          const active = btn.dataset.tile === key;
+          btn.className = active
+            ? 'tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition bg-slate-900 text-white'
+            : 'tile-pill px-2.5 py-1 text-[11px] font-medium rounded-lg transition text-slate-600 hover:bg-slate-100';
+        });
+      }
+
+      // --- Toast Helper ---
+      let toastTimer = null;
+      function showToast(msg, durationMs) {
+        els.toastText.textContent = msg;
+        els.toast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.add('hidden');
+        }, durationMs || 3200);
+      }
+
+      // --- Geometry & Distance Helpers ---
+      const DEG_TO_RAD = Math.PI / 180;
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371.0088;
+        const dLat = (lat2 - lat1) * DEG_TO_RAD;
+        const dLon = (lon2 - lon1) * DEG_TO_RAD;
+        const a =
+          Math.sin(dLat * 0.5) * Math.sin(dLat * 0.5) +
+          Math.cos(lat1 * DEG_TO_RAD) * Math.cos(lat2 * DEG_TO_RAD) *
+          Math.sin(dLon * 0.5) * Math.sin(dLon * 0.5);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      // Iterative Douglas-Peucker (stack-safe for very large GPX tracks)
+      function simplifyDouglasPeucker(points, toleranceDeg) {
+        const len = points.length;
+        if (len <= 2 || toleranceDeg <= 0) return points;
+
+        const sqTol = toleranceDeg * toleranceDeg;
+        const keep = new Uint8Array(len);
+        keep[0] = 1;
+        keep[len - 1] = 1;
+
+        const stack = [[0, len - 1]];
+        while (stack.length > 0) {
+          const range = stack.pop();
+          const start = range[0];
+          const end = range[1];
+          const p1 = points[start];
+          const p2 = points[end];
+
+          let maxSqDist = 0;
+          let maxIdx = -1;
+
+          const dx = p2[1] - p1[1];
+          const dy = p2[0] - p1[0];
+          const segLenSq = dx * dx + dy * dy;
+
+          for (let i = start + 1; i < end; i++) {
+            const p = points[i];
+            let sqDist;
+            if (segLenSq === 0) {
+              const ex = p[1] - p1[1];
+              const ey = p[0] - p1[0];
+              sqDist = ex * ex + ey * ey;
+            } else {
+              let t = ((p[1] - p1[1]) * dx + (p[0] - p1[0]) * dy) / segLenSq;
+              if (t < 0) t = 0;
+              else if (t > 1) t = 1;
+              const projX = p1[1] + t * dx;
+              const projY = p1[0] + t * dy;
+              const ex = p[1] - projX;
+              const ey = p[0] - projY;
+              sqDist = ex * ex + ey * ey;
+            }
+            if (sqDist > maxSqDist) {
+              maxSqDist = sqDist;
+              maxIdx = i;
+            }
+          }
+
+          if (maxSqDist > sqTol && maxIdx !== -1) {
+            keep[maxIdx] = 1;
+            stack.push([start, maxIdx]);
+            stack.push([maxIdx, end]);
+          }
+        }
+
+        const out = [];
+        for (let i = 0; i < len; i++) {
+          if (keep[i]) out.push(points[i]);
+        }
+        return out;
+      }
+
+      function sampleUniformStride(points, step) {
+        if (points.length <= 2 || step <= 1) return points;
+        const out = [points[0]];
+        for (let i = step; i < points.length - 1; i += step) {
+          out.push(points[i]);
+        }
+        out.push(points[points.length - 1]);
+        return out;
+      }
+
+      // Extract year strictly from the first 4 digits of the filename
+      function extractYearFromFilename(fileName) {
+        const baseName = fileName.split('/').pop().split('\\').pop();
+        const m = baseName.match(/^(\d{4})/);
+        return m ? m[1] : 'Other';
+      }
+
+      // --- GPX Parser ---
+      function parseGpxText(xmlText, fileName) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xmlText, 'application/xml');
+        const parseErr = doc.querySelector('parsererror');
+        if (parseErr) return null;
+
+        const segments = [];
+        let distanceKm = 0;
+        let elevGainM = 0;
+        let rawPointCount = 0;
+
+        // Parse track segments (<trkseg>)
+        const trksegs = doc.getElementsByTagName('trkseg');
+        for (let s = 0; s < trksegs.length; s++) {
+          const pts = trksegs[s].getElementsByTagName('trkpt');
+          const seg = [];
+          let prevLat = null, prevLon = null, prevEle = null;
+
+          for (let i = 0; i < pts.length; i++) {
+            const lat = parseFloat(pts[i].getAttribute('lat'));
+            const lon = parseFloat(pts[i].getAttribute('lon'));
+            if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
+
+            seg.push([lat, lon]);
+            rawPointCount++;
+
+            if (prevLat !== null) {
+              distanceKm += haversineKm(prevLat, prevLon, lat, lon);
+            }
+            const eleNode = pts[i].getElementsByTagName('ele')[0];
+            if (eleNode) {
+              const ele = parseFloat(eleNode.textContent);
+              if (!Number.isNaN(ele)) {
+                if (prevEle !== null && ele - prevEle > 0) {
+                  elevGainM += (ele - prevEle);
+                }
+                prevEle = ele;
+              }
+            }
+            prevLat = lat;
+            prevLon = lon;
+          }
+          if (seg.length >= 2) segments.push(seg);
+        }
+
+        // Fallback: parse routes (<rte>) if no track segments found
+        if (segments.length === 0) {
+          const rtes = doc.getElementsByTagName('rte');
+          for (let r = 0; r < rtes.length; r++) {
+            const pts = rtes[r].getElementsByTagName('rtept');
+            const seg = [];
+            let prevLat = null, prevLon = null;
+            for (let i = 0; i < pts.length; i++) {
+              const lat = parseFloat(pts[i].getAttribute('lat'));
+              const lon = parseFloat(pts[i].getAttribute('lon'));
+              if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
+              seg.push([lat, lon]);
+              rawPointCount++;
+              if (prevLat !== null) {
+                distanceKm += haversineKm(prevLat, prevLon, lat, lon);
+              }
+              prevLat = lat;
+              prevLon = lon;
+            }
+            if (seg.length >= 2) segments.push(seg);
+          }
+        }
+
+        if (segments.length === 0) return null;
+
+        const baseName = fileName.split('/').pop().split('\\').pop();
+        return {
+          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          fileName: baseName,
+          year: extractYearFromFilename(baseName),
+          segments: segments,
+          distanceKm: distanceKm,
+          elevGainM: Math.round(elevGainM),
+          rawPointCount: rawPointCount,
+          sampledSegments: []
+        };
+      }
+
+      // --- Sampling Engine ---
+      function recomputeSampledGeometry() {
+        const totalRaw = state.records.reduce((acc, r) => acc + r.rawPointCount, 0);
+        let tolDeg = 0;
+        let stride = 1;
+
+        if (state.samplingMode === 'auto') {
+          // Adaptively choose tolerance based on total point volume
+          if (totalRaw > 300000) tolDeg = 0.00055;       // ~60m
+          else if (totalRaw > 120000) tolDeg = 0.00032;  // ~35m
+          else if (totalRaw > 40000) tolDeg = 0.00018;   // ~20m
+          else if (totalRaw > 15000) tolDeg = 0.00009;   // ~10m
+          else tolDeg = 0.00004;                         // ~4.5m
+        } else if (state.samplingMode === 'dp') {
+          tolDeg = state.dpToleranceM / 111320;
+        } else if (state.samplingMode === 'stride') {
+          stride = state.strideStep;
+        }
+
+        let totalRendered = 0;
+        for (let i = 0; i < state.records.length; i++) {
+          const rec = state.records[i];
+          const sampled = [];
+          for (let s = 0; s < rec.segments.length; s++) {
+            const seg = rec.segments[s];
+            let out;
+            if (state.samplingMode === 'none') {
+              out = seg;
+            } else if (state.samplingMode === 'stride') {
+              out = sampleUniformStride(seg, stride);
+            } else {
+              out = simplifyDouglasPeucker(seg, tolDeg);
+            }
+            sampled.push(out);
+            totalRendered += out.length;
+          }
+          rec.sampledSegments = sampled;
+        }
+
+        els.statRawPoints.textContent = totalRaw.toLocaleString('en-GB');
+        els.statRenderedPoints.textContent = totalRendered.toLocaleString('en-GB');
+        const reduction = totalRaw > 0 ? Math.max(0, (1 - totalRendered / totalRaw) * 100) : 0;
+        els.samplingReductionBadge.textContent = reduction.toFixed(1) + '% reduced';
+      }
+
+      // --- Year Aggregation & Latest Year Detection ---
+      function computeYearlySummary() {
+        const byYear = new Map();
+        for (let i = 0; i < state.records.length; i++) {
+          const rec = state.records[i];
+          if (!byYear.has(rec.year)) {
+            byYear.set(rec.year, { year: rec.year, count: 0, km: 0 });
+          }
+          const entry = byYear.get(rec.year);
+          entry.count += 1;
+          entry.km += rec.distanceKm;
+        }
+
+        const numericYears = Array.from(byYear.keys())
+          .filter((y) => /^\d{4}$/.test(y))
+          .sort((a, b) => Number(b) - Number(a));
+
+        state.latestYear = numericYears.length > 0 ? numericYears[0] : null;
+
+        const sortedEntries = numericYears.map((y) => byYear.get(y));
+        if (byYear.has('Other')) {
+          sortedEntries.push(byYear.get('Other'));
+        }
+        return sortedEntries;
+      }
+
+      // --- Render Sidebar Yearly Table & Totals ---
+      function renderSummaryUI() {
+        const entries = computeYearlySummary();
+        const hasData = state.records.length > 0;
+
+        els.clearAllBtn.classList.toggle('hidden', !hasData);
+        els.emptyYearsState.classList.toggle('hidden', hasData);
+        els.yearlyTableWrap.classList.toggle('hidden', !hasData);
+
+        let totalRecs = 0, totalKm = 0, visRecs = 0, visKm = 0;
+        let maxYearKm = 0;
+
+        entries.forEach((e) => {
+          totalRecs += e.count;
+          totalKm += e.km;
+          if (e.km > maxYearKm) maxYearKm = e.km;
+          if (state.selectedYears.has(e.year)) {
+            visRecs += e.count;
+            visKm += e.km;
+          }
+        });
+
+        els.statTotalRecords.textContent = totalRecs.toLocaleString('en-GB');
+        els.statVisibleRecords.textContent = visRecs.toLocaleString('en-GB');
+        els.statTotalKm.textContent = totalKm.toFixed(1);
+        els.statVisibleKm.textContent = visKm.toFixed(1);
+
+        // Update legend text & swatches
+        els.legendLatestSwatch.style.background = state.latestColor;
+        els.legendLatestText.textContent = state.latestYear ? 'Latest (' + state.latestYear + ')' : 'Latest Year';
+        els.legendOlderSwatch.style.background = state.olderColor;
+        els.legendOlderSwatch.style.opacity = String(state.olderOpacity);
+
+        // Build yearly rows
+        els.yearlyList.innerHTML = '';
+        entries.forEach((entry) => {
+          const isLatest = entry.year === state.latestYear;
+          const isChecked = state.selectedYears.has(entry.year);
+          const barPct = maxYearKm > 0 ? Math.max(4, (entry.km / maxYearKm) * 100) : 0;
+          const swatchColor = isLatest ? state.latestColor : state.olderColor;
+
+          const row = document.createElement('label');
+          row.className = 'grid grid-cols-[auto_1fr_auto_auto] gap-2 items-center px-3 py-2 hover:bg-slate-50 cursor-pointer transition select-none';
+          row.innerHTML = `
+            <input type="checkbox" data-year="${entry.year}" ${isChecked ? 'checked' : ''} class="year-checkbox rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${swatchColor};opacity:${isLatest ? 1 : state.olderOpacity};"></span>
+                <span class="text-xs font-semibold text-slate-800">${entry.year}</span>
+                ${isLatest ? '<span class="px-1.5 py-0.2 bg-orange-100 text-orange-700 text-[10px] font-semibold rounded-full">Latest</span>' : ''}
+              </div>
+              <div class="w-full h-1 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                <div class="h-full rounded-full" style="width:${barPct.toFixed(1)}%;background:${swatchColor};opacity:${isLatest ? 0.9 : 0.45};"></div>
+              </div>
+            </div>
+            <span class="text-xs font-medium text-slate-600 text-right tabular-nums">${entry.count}</span>
+            <span class="text-xs font-semibold text-slate-900 text-right w-16 tabular-nums">${entry.km.toFixed(1)}</span>
+          `;
+          els.yearlyList.appendChild(row);
+        });
+
+        // Attach checkbox listeners
+        els.yearlyList.querySelectorAll('.year-checkbox').forEach((cb) => {
+          cb.addEventListener('change', (e) => {
+            const yr = e.target.dataset.year;
+            if (e.target.checked) state.selectedYears.add(yr);
+            else state.selectedYears.delete(yr);
+            renderSummaryUI();
+            renderMapRoutes();
+          });
+        });
+      }
+
+      // --- Render Routes on Leaflet Map ---
+      function renderMapRoutes() {
+        olderLayerGroup.clearLayers();
+        latestLayerGroup.clearLayers();
+
+        const olderWeight = Math.max(1.5, state.latestWidth - 1.2);
+
+        // Draw earlier years first, then latest year on top for crisp visual hierarchy
+        for (let i = 0; i < state.records.length; i++) {
+          const rec = state.records[i];
+          if (!state.selectedYears.has(rec.year)) continue;
+
+          const isLatest = rec.year === state.latestYear;
+          const color = isLatest ? state.latestColor : state.olderColor;
+          const weight = isLatest ? state.latestWidth : olderWeight;
+          const opacity = isLatest ? 0.95 : state.olderOpacity;
+          const targetGroup = isLatest ? latestLayerGroup : olderLayerGroup;
+
+          const sampledPtCount = rec.sampledSegments.reduce((a, s) => a + s.length, 0);
+          const popupHtml = `
+            <div class="text-xs space-y-1 min-w-[180px]">
+              <div class="font-semibold text-slate-900 break-all">${escapeHtml(rec.fileName)}</div>
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block w-2 h-2 rounded-full" style="background:${color};"></span>
+                <span class="text-slate-600 font-medium">Year: ${escapeHtml(rec.year)}${isLatest ? ' (Latest)' : ''}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 text-[11px]">
+                <div><span class="text-slate-400 block">Distance</span><strong class="text-slate-800">${rec.distanceKm.toFixed(2)} km</strong></div>
+                <div><span class="text-slate-400 block">Elev. Gain</span><strong class="text-slate-800">${rec.elevGainM > 0 ? rec.elevGainM + ' m' : '—'}</strong></div>
+              </div>
+              <div class="text-[10px] text-slate-400 pt-0.5">
+                Points: ${sampledPtCount.toLocaleString('en-GB')} shown / ${rec.rawPointCount.toLocaleString('en-GB')} raw
+              </div>
+            </div>
+          `;
+
+          for (let s = 0; s < rec.sampledSegments.length; s++) {
+            const poly = L.polyline(rec.sampledSegments[s], {
+              renderer: canvasRenderer,
+              color: color,
+              weight: weight,
+              opacity: opacity,
+              lineCap: 'round',
+              lineJoin: 'round'
+            });
+            poly.bindPopup(popupHtml);
+            poly.addTo(targetGroup);
+          }
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function fitMapToVisibleRoutes() {
+        const bounds = L.latLngBounds([]);
+        let hasPoints = false;
+        for (let i = 0; i < state.records.length; i++) {
+          const rec = state.records[i];
+          if (!state.selectedYears.has(rec.year)) continue;
+          for (let s = 0; s < rec.sampledSegments.length; s++) {
+            const seg = rec.sampledSegments[s];
+            for (let p = 0; p < seg.length; p++) {
+              bounds.extend(seg[p]);
+              hasPoints = true;
+            }
+          }
+        }
+        if (hasPoints && bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+        } else {
+          showToast('No visible routes to fit.');
+        }
+      }
+
+      // --- Batch File Ingestion (Chunked / Non-blocking) ---
+      async function ingestFiles(fileList) {
+        const gpxFiles = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith('.gpx'));
+        if (gpxFiles.length === 0) {
+          showToast('No .gpx files found in your selection.');
+          return;
+        }
+
+        els.progressWrap.classList.remove('hidden');
+        let addedCount = 0;
+        let failedCount = 0;
+
+        for (let i = 0; i < gpxFiles.length; i++) {
+          const file = gpxFiles[i];
+          const pct = Math.round(((i + 1) / gpxFiles.length) * 100);
+          els.progressLabel.textContent = `Parsing ${i + 1} / ${gpxFiles.length}: ${file.name}`;
+          els.progressPct.textContent = pct + '%';
+          els.progressBar.style.width = pct + '%';
+
+          try {
+            const text = await file.text();
+            const parsed = parseGpxText(text, file.name);
+            if (parsed) {
+              state.records.push(parsed);
+              state.selectedYears.add(parsed.year);
+              addedCount++;
+            } else {
+              failedCount++;
+            }
+          } catch (err) {
+            failedCount++;
+          }
+
+          // Yield to UI thread every 4 files so large batches stay responsive
+          if (i % 4 === 3) {
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        }
+
+        els.progressWrap.classList.add('hidden');
+        recomputeSampledGeometry();
+        renderSummaryUI();
+        renderMapRoutes();
+        if (addedCount > 0) {
+          fitMapToVisibleRoutes();
+          const msg = failedCount > 0
+            ? `Loaded ${addedCount} GPX file(s) (${failedCount} skipped).`
+            : `Loaded ${addedCount} GPX file(s) successfully.`;
+          showToast(msg);
+        } else {
+          showToast('Could not parse valid trackpoints from the selected GPX files.');
+        }
+      }
+
+      // Recursive directory traversal for drag-and-drop folders
+      async function collectDroppedFiles(dataTransfer) {
+        const files = [];
+        const items = dataTransfer.items;
+
+        if (items && items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
+          const traverseEntry = (entry) => new Promise((resolve) => {
+            if (entry.isFile) {
+              entry.file((file) => {
+                files.push(file);
+                resolve();
+              }, () => resolve());
+            } else if (entry.isDirectory) {
+              const reader = entry.createReader();
+              const readAllEntries = () => {
+                reader.readEntries(async (entries) => {
+                  if (!entries || entries.length === 0) {
+                    resolve();
+                    return;
+                  }
+                  for (const child of entries) {
+                    await traverseEntry(child);
+                  }
+                  readAllEntries();
+                }, () => resolve());
+              };
+              readAllEntries();
+            } else {
+              resolve();
+            }
+          });
+
+          const entries = [];
+          for (let i = 0; i < items.length; i++) {
+            const entry = items[i].webkitGetAsEntry();
+            if (entry) entries.push(entry);
+          }
+          for (const entry of entries) {
+            await traverseEntry(entry);
+          }
+        } else if (dataTransfer.files) {
+          for (let i = 0; i < dataTransfer.files.length; i++) {
+            files.push(dataTransfer.files[i]);
+          }
+        }
+        return files;
+      }
+
+      // --- Synthetic Sample Hikes (Hong Kong Trails Demo across 2024, 2025, 2026) ---
+      function buildSmoothTrail(waypoints, pointsPerSegment) {
+        const pts = [];
+        for (let i = 0; i < waypoints.length - 1; i++) {
+          const a = waypoints[i];
+          const b = waypoints[i + 1];
+          for (let k = 0; k < pointsPerSegment; k++) {
+            const t = k / pointsPerSegment;
+            const jitterLat = Math.sin(t * Math.PI * 3 + i) * 0.00045;
+            const jitterLon = Math.cos(t * Math.PI * 2 + i) * 0.00045;
+            pts.push([
+              a[0] + (b[0] - a[0]) * t + jitterLat,
+              a[1] + (b[1] - a[1]) * t + jitterLon
+            ]);
+          }
+        }
+        pts.push(waypoints[waypoints.length - 1]);
+        return pts;
+      }
+
+      function createSampleRecord(fileName, waypoints, elevGainM) {
+        const seg = buildSmoothTrail(waypoints, 80);
+        let dist = 0;
+        for (let i = 1; i < seg.length; i++) {
+          dist += haversineKm(seg[i - 1][0], seg[i - 1][1], seg[i][0], seg[i][1]);
+        }
+        return {
+          id: 'sample_' + Math.random().toString(36).slice(2, 9),
+          fileName: fileName,
+          year: extractYearFromFilename(fileName),
+          segments: [seg],
+          distanceKm: dist,
+          elevGainM: elevGainM,
+          rawPointCount: seg.length,
+          sampledSegments: []
+        };
+      }
+
+      function loadSampleHikes() {
+        const samples = [
+          createSampleRecord('2024_02_18_shing_mun_reservoir_loop.gpx', [
+            [22.3812, 114.1456], [22.3878, 114.1492], [22.3935, 114.1558],
+            [22.3890, 114.1614], [22.3820, 114.1562], [22.3785, 114.1488], [22.3812, 114.1456]
+          ], 210),
+          createSampleRecord('2024_11_09_needle_hill_grassy_hill.gpx', [
+            [22.3815, 114.1462], [22.3872, 114.1580], [22.3924, 114.1642],
+            [22.4045, 114.1640], [22.4162, 114.1635], [22.4270, 114.1610]
+          ], 640),
+          createSampleRecord('2025_01_25_lion_rock_ridge.gpx', [
+            [22.3620, 114.1790], [22.3568, 114.1845], [22.3532, 114.1868],
+            [22.3522, 114.1945], [22.3565, 114.2055], [22.3645, 114.2110]
+          ], 520),
+          createSampleRecord('2025_10_14_ma_on_shan_ngong_ping.gpx', [
+            [22.4110, 114.2340], [22.4060, 114.2420], [22.3990, 114.2495],
+            [22.3910, 114.2565], [22.3855, 114.2660]
+          ], 485),
+          createSampleRecord('2026_03_08_tai_mo_shan_summit_traverse.gpx', [
+            [22.3995, 114.1190], [22.4058, 114.1225], [22.4118, 114.1235],
+            [22.4148, 114.1320], [22.4192, 114.1460], [22.4230, 114.1560]
+          ], 710),
+          createSampleRecord('2026_11_21_kowloon_peak_fei_ngo_shan.gpx', [
+            [22.3525, 114.2120], [22.3480, 114.2195], [22.3442, 114.2228],
+            [22.3395, 114.2285], [22.3350, 114.2360]
+          ], 490)
+        ];
+
+        state.records = samples;
+        state.selectedYears = new Set(samples.map((s) => s.year));
+        recomputeSampledGeometry();
+        renderSummaryUI();
+        renderMapRoutes();
+        fitMapToVisibleRoutes();
+        showToast('Loaded 6 sample Hong Kong hikes (2024–2026).');
+      }
+
+      // --- High-Resolution Direct Canvas PNG Exporter ---
+      function loadTileImage(url) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = url;
+        });
+      }
+
+      async function exportMapToPng() {
+        const preset = TILE_PRESETS[state.activeTileKey] || TILE_PRESETS.topo;
+        const scale = Number(els.exportScaleSelect.value) || 2;
+        const includeLegend = els.exportLegendCheckbox.checked;
+
+        els.exportPngBtn.disabled = true;
+        els.exportPngBtn.classList.add('opacity-70');
+        showToast('Rendering high-resolution PNG…', 4000);
+
+        try {
+          const size = map.getSize();
+          const zoom = Math.round(map.getZoom());
+          const pixelBounds = map.getPixelBounds();
+          const tileSize = 256;
+
+          const minTileX = Math.floor(pixelBounds.min.x / tileSize);
+          const maxTileX = Math.floor(pixelBounds.max.x / tileSize);
+          const minTileY = Math.floor(pixelBounds.min.y / tileSize);
+          const maxTileY = Math.floor(pixelBounds.max.y / tileSize);
+          const maxIndex = Math.pow(2, zoom);
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(size.x * scale);
+          canvas.height = Math.round(size.y * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.scale(scale, scale);
+
+          // Base background fill
+          ctx.fillStyle = preset.isDark ? '#1e293b' : '#e2e8f0';
+          ctx.fillRect(0, 0, size.x, size.y);
+
+          // 1. Fetch and draw basemap tiles (plus optional reference overlay)
+          const drawTileLayer = async (urlTemplate) => {
+            const jobs = [];
+            for (let tx = minTileX; tx <= maxTileX; tx++) {
+              for (let ty = minTileY; ty <= maxTileY; ty++) {
+                if (ty < 0 || ty >= maxIndex) continue;
+                const wrappedX = ((tx % maxIndex) + maxIndex) % maxIndex;
+                const tileUrl = urlTemplate
+                  .replace('{z}', String(zoom))
+                  .replace('{y}', String(ty))
+                  .replace('{x}', String(wrappedX));
+                const drawX = tx * tileSize - pixelBounds.min.x;
+                const drawY = ty * tileSize - pixelBounds.min.y;
+                jobs.push(loadTileImage(tileUrl).then((img) => ({ img, drawX, drawY })));
+              }
+            }
+            const results = await Promise.all(jobs);
+            results.forEach(({ img, drawX, drawY }) => {
+              if (img) {
+                ctx.drawImage(img, drawX, drawY, tileSize, tileSize);
+              }
+            });
+          };
+
+          await drawTileLayer(preset.url);
+          if (preset.overlayUrl) {
+            await drawTileLayer(preset.overlayUrl);
+          }
+
+          // 2. Draw routes (earlier years first, latest year on top)
+          const olderWeight = Math.max(1.5, state.latestWidth - 1.2);
+          const drawGroup = (latestPass) => {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            for (let i = 0; i < state.records.length; i++) {
+              const rec = state.records[i];
+              if (!state.selectedYears.has(rec.year)) continue;
+              const isLatest = rec.year === state.latestYear;
+              if (isLatest !== latestPass) continue;
+
+              ctx.strokeStyle = isLatest ? state.latestColor : state.olderColor;
+              ctx.lineWidth = isLatest ? state.latestWidth : olderWeight;
+              ctx.globalAlpha = isLatest ? 0.95 : state.olderOpacity;
+
+              for (let s = 0; s < rec.sampledSegments.length; s++) {
+                const seg = rec.sampledSegments[s];
+                if (seg.length < 2) continue;
+                ctx.beginPath();
+                for (let p = 0; p < seg.length; p++) {
+                  const pt = map.latLngToContainerPoint(seg[p]);
+                  if (p === 0) ctx.moveTo(pt.x, pt.y);
+                  else ctx.lineTo(pt.x, pt.y);
+                }
+                ctx.stroke();
+              }
+            }
+            ctx.globalAlpha = 1;
+          };
+
+          drawGroup(false);
+          drawGroup(true);
+
+          // 3. Optional Legend & Summary Overlay
+          if (includeLegend) {
+            const visibleRecs = state.records.filter((r) => state.selectedYears.has(r.year));
+            const visKm = visibleRecs.reduce((a, r) => a + r.distanceKm, 0);
+            const boxW = 240;
+            const boxH = 88;
+            const pad = 16;
+            const x0 = pad;
+            const y0 = size.y - boxH - pad;
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            if (ctx.roundRect) {
+              ctx.roundRect(x0, y0, boxW, boxH, 10);
+            } else {
+              ctx.rect(x0, y0, boxW, boxH);
+            }
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '600 12px Inter, sans-serif';
+            ctx.fillText('Hiking Routes Summary', x0 + 12, y0 + 21);
+
+            ctx.fillStyle = '#475569';
+            ctx.font = '500 11px Inter, sans-serif';
+            ctx.fillText(`${visibleRecs.length} record(s) · ${visKm.toFixed(1)} km`, x0 + 12, y0 + 38);
+
+            // Latest year swatch
+            ctx.strokeStyle = state.latestColor;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(x0 + 12, y0 + 56);
+            ctx.lineTo(x0 + 32, y0 + 56);
+            ctx.stroke();
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '500 11px Inter, sans-serif';
+            ctx.fillText(state.latestYear ? `Latest Year (${state.latestYear})` : 'Latest Year', x0 + 40, y0 + 60);
+
+            // Earlier years swatch
+            ctx.strokeStyle = state.olderColor;
+            ctx.globalAlpha = state.olderOpacity;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(x0 + 12, y0 + 73);
+            ctx.lineTo(x0 + 32, y0 + 73);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('Earlier Years', x0 + 40, y0 + 77);
+          }
+
+          // Attribution stamp
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+          ctx.fillRect(size.x - 138, size.y - 22, 132, 18);
+          ctx.fillStyle = '#334155';
+          ctx.font = '500 10px Inter, sans-serif';
+          ctx.fillText('Map tiles © Esri', size.x - 130, size.y - 9);
+
+          const dataUrl = canvas.toDataURL('image/png');
+          const stamp = new Date().toISOString().slice(0, 10);
+          const fileName = `hiking-routes-${stamp}.png`;
+
+          els.exportPreviewImg.src = dataUrl;
+          els.downloadPngLink.href = dataUrl;
+          els.downloadPngLink.download = fileName;
+          els.exportMetaText.textContent = `${canvas.width} × ${canvas.height} px · ${preset.name}`;
+          els.exportModal.classList.remove('hidden');
+
+          // Also trigger direct download
+          const tmpLink = document.createElement('a');
+          tmpLink.href = dataUrl;
+          tmpLink.download = fileName;
+          document.body.appendChild(tmpLink);
+          tmpLink.click();
+          document.body.removeChild(tmpLink);
+          showToast('PNG exported successfully.');
+        } catch (err) {
+          showToast('Export failed: unable to composite map tiles.');
+        } finally {
+          els.exportPngBtn.disabled = false;
+          els.exportPngBtn.classList.remove('opacity-70');
+        }
+      }
+
+      // --- Wire Up Event Listeners ---
+      els.toggleSidebarBtn.addEventListener('click', () => {
+        state.sidebarOpen = !state.sidebarOpen;
+        els.sidebar.classList.toggle('-translate-x-full', !state.sidebarOpen);
+        setTimeout(() => map.invalidateSize(), 220);
+      });
+
+      els.gpxFilesInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          ingestFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      els.gpxFolderInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          ingestFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      // Drag and drop handlers
+      ['dragenter', 'dragover'].forEach((evtName) => {
+        els.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropZone.classList.add('drop-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evtName) => {
+        els.dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropZone.classList.remove('drop-active');
+        });
+      });
+
+      els.dropZone.addEventListener('drop', async (e) => {
+        const files = await collectDroppedFiles(e.dataTransfer);
+        ingestFiles(files);
+      });
+
+      els.clearAllBtn.addEventListener('click', () => {
+        state.records = [];
+        state.selectedYears.clear();
+        state.latestYear = null;
+        recomputeSampledGeometry();
+        renderSummaryUI();
+        renderMapRoutes();
+        showToast('Cleared all loaded GPX records.');
+      });
+
+      els.loadSampleBtn.addEventListener('click', loadSampleHikes);
+      els.fitBoundsBtn.addEventListener('click', fitMapToVisibleRoutes);
+      els.exportPngBtn.addEventListener('click', exportMapToPng);
+
+      // Year quick filters
+      els.selectAllYearsBtn.addEventListener('click', () => {
+        state.records.forEach((r) => state.selectedYears.add(r.year));
+        renderSummaryUI();
+        renderMapRoutes();
+      });
+
+      els.selectLatestYearBtn.addEventListener('click', () => {
+        state.selectedYears.clear();
+        if (state.latestYear) state.selectedYears.add(state.latestYear);
+        renderSummaryUI();
+        renderMapRoutes();
+      });
+
+      els.selectNoYearsBtn.addEventListener('click', () => {
+        state.selectedYears.clear();
+        renderSummaryUI();
+        renderMapRoutes();
+      });
+
+      // Sampling controls
+      function syncSamplingSliderUI() {
+        const mode = state.samplingMode;
+        if (mode === 'dp') {
+          els.samplingParamWrap.classList.remove('hidden');
+          els.samplingParamLabel.textContent = 'Simplification Tolerance';
+          els.samplingParamSlider.min = '5';
+          els.samplingParamSlider.max = '150';
+          els.samplingParamSlider.step = '5';
+          els.samplingParamSlider.value = String(state.dpToleranceM);
+          els.samplingParamValue.textContent = state.dpToleranceM + ' m';
+        } else if (mode === 'stride') {
+          els.samplingParamWrap.classList.remove('hidden');
+          els.samplingParamLabel.textContent = 'Keep Every Nth Point';
+          els.samplingParamSlider.min = '2';
+          els.samplingParamSlider.max = '50';
+          els.samplingParamSlider.step = '1';
+          els.samplingParamSlider.value = String(state.strideStep);
+          els.samplingParamValue.textContent = '1 / ' + state.strideStep;
+        } else {
+          els.samplingParamWrap.classList.add('hidden');
+        }
+      }
+
+      els.samplingModeSelect.addEventListener('change', (e) => {
+        state.samplingMode = e.target.value;
+        syncSamplingSliderUI();
+        recomputeSampledGeometry();
+        renderMapRoutes();
+      });
+
+      els.samplingParamSlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        if (state.samplingMode === 'dp') {
+          state.dpToleranceM = val;
+          els.samplingParamValue.textContent = val + ' m';
+        } else if (state.samplingMode === 'stride') {
+          state.strideStep = val;
+          els.samplingParamValue.textContent = '1 / ' + val;
+        }
+        recomputeSampledGeometry();
+        renderMapRoutes();
+      });
+
+      // Colour & weight controls
+      els.latestColorInput.addEventListener('input', (e) => {
+        state.latestColor = e.target.value;
+        renderSummaryUI();
+        renderMapRoutes();
+      });
+
+      els.olderColorInput.addEventListener('input', (e) => {
+        state.olderColor = e.target.value;
+        renderSummaryUI();
+        renderMapRoutes();
+      });
+
+      els.latestWidthSlider.addEventListener('input', (e) => {
+        state.latestWidth = parseFloat(e.target.value);
+        els.latestWidthVal.textContent = state.latestWidth.toFixed(1) + 'px';
+        renderMapRoutes();
+      });
+
+      els.olderOpacitySlider.addEventListener('input', (e) => {
+        const pct = parseInt(e.target.value, 10);
+        state.olderOpacity = pct / 100;
+        els.olderOpacityVal.textContent = pct + '%';
+        renderSummaryUI();
+        renderMapRoutes();
+      });
+
+      // Map tile controls
+      els.tileStyleSelect.addEventListener('change', (e) => {
+        setMapTile(e.target.value);
+      });
+
+      document.querySelectorAll('.tile-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setMapTile(btn.dataset.tile);
+        });
+      });
+
+      // Modal close buttons
+      const closeModal = () => els.exportModal.classList.add('hidden');
+      els.closeExportModalBtn.addEventListener('click', closeModal);
+      els.closeExportModalBtn2.addEventListener('click', closeModal);
+      els.exportModal.addEventListener('click', (e) => {
+        if (e.target === els.exportModal) closeModal();
+      });
+
+      // Resize handler for Leaflet
+      window.addEventListener('resize', () => {
+        map.invalidateSize();
+      });
+
+      // --- Initial Boot ---
+      setMapTile('topo');
+      syncSamplingSliderUI();
+      renderSummaryUI();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    })();
+  </script>
+</body>
+</html>
