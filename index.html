@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -114,7 +115,23 @@
 
     <!-- Sidebar Panel -->
     <aside id="sidebar" class="w-80 sm:w-96 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20 absolute lg:relative inset-y-0 left-0 transform transition-transform duration-200 ease-out shadow-xl lg:shadow-none">
-      <div class="flex-1 overflow-y-auto sidebar-scroll p-4 space-y-5">
+      <!-- Sidebar Mode Tabs -->
+      <div class="px-4 pt-3 pb-2 border-b border-slate-200 bg-slate-50/70 shrink-0">
+        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-200/70 rounded-xl">
+          <button id="tabOverviewBtn" type="button" class="flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-orange-600"></i>
+            <span>Overview</span>
+          </button>
+          <button id="tabFilesBtn" type="button" class="flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition">
+            <i data-lucide="files" class="w-3.5 h-3.5"></i>
+            <span>Files</span>
+            <span id="filesCountBadge" class="px-1.5 py-0.2 text-[10px] font-semibold rounded-full bg-slate-300/80 text-slate-700">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel 1: Overview & Controls -->
+      <div id="overviewPanel" class="flex-1 overflow-y-auto sidebar-scroll p-4 space-y-5">
 
         <!-- 1. Upload GPX Files / Folder -->
         <section>
@@ -129,8 +146,7 @@
           </div>
 
           <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center bg-slate-50/70 hover:border-slate-400 transition">
-            <p class="text-xs text-slate-600 font-medium mb-1">Drop <code class="px-1 py-0.5 bg-slate-200/70 rounded text-[11px]">.gpx</code> files or folders here</p>
-            <p class="text-[11px] text-slate-400 mb-3">Years are detected from the first 4 digits of each filename (e.g. <span class="font-mono text-slate-500">2026_maclehose.gpx</span>)</p>
+            <p class="text-xs text-slate-600 font-medium mb-3">Drop <code class="px-1 py-0.5 bg-slate-200/70 rounded text-[11px]">.gpx</code> files or folders here</p>
 
             <div class="grid grid-cols-2 gap-2">
               <label for="gpxFilesInput" class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition shadow-sm">
@@ -162,28 +178,86 @@
         <!-- 2. Overall Summary Strip -->
         <section class="grid grid-cols-2 gap-2.5">
           <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-            <div class="text-[11px] font-medium text-slate-500">Visible / Total Records</div>
-            <div class="mt-1 flex items-baseline gap-1.5">
-              <span id="statVisibleRecords" class="text-lg font-bold text-slate-900">0</span>
-              <span class="text-xs text-slate-400">/ <span id="statTotalRecords">0</span></span>
+            <div class="text-[11px] font-medium text-slate-500">Records (Visible / Total)</div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span id="statVisibleRecords" class="text-base font-bold text-slate-900 tabular-nums">0</span>
+              <span class="text-xs text-slate-400 tabular-nums">/ <span id="statTotalRecords">0</span></span>
             </div>
           </div>
           <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-            <div class="text-[11px] font-medium text-slate-500">Visible / Total Distance</div>
-            <div class="mt-1 flex items-baseline gap-1">
-              <span id="statVisibleKm" class="text-lg font-bold text-slate-900">0.0</span>
+            <div class="text-[11px] font-medium text-slate-500">Distance</div>
+            <div class="mt-1 flex items-baseline gap-1 flex-wrap">
+              <span id="statVisibleKm" class="text-base font-bold text-slate-900 tabular-nums">0.0</span>
               <span class="text-xs text-slate-400">km</span>
-              <span class="text-[11px] text-slate-400 ml-0.5">(<span id="statTotalKm">0.0</span>)</span>
+              <span class="text-[11px] text-slate-400 tabular-nums">(<span id="statTotalKm">0.0</span>)</span>
+            </div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <div class="text-[11px] font-medium text-slate-500">Elevation Gain</div>
+            <div class="mt-1 flex items-baseline gap-1 flex-wrap">
+              <span id="statVisibleElev" class="text-base font-bold text-slate-900 tabular-nums">0</span>
+              <span class="text-xs text-slate-400">m</span>
+              <span class="text-[11px] text-slate-400 tabular-nums">(<span id="statTotalElev">0</span>)</span>
+            </div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <div class="text-[11px] font-medium text-slate-500">Total Hours</div>
+            <div class="mt-1 flex items-baseline gap-1 flex-wrap">
+              <span id="statVisibleHours" class="text-base font-bold text-slate-900 tabular-nums">0.0</span>
+              <span class="text-xs text-slate-400">h</span>
+              <span class="text-[11px] text-slate-400 tabular-nums">(<span id="statTotalHours">0.0</span>)</span>
             </div>
           </div>
         </section>
 
-        <!-- 3. Year Filter & Yearly Summary -->
+        <!-- 3. Yearly Summary Charts (All 4 Metrics) -->
+        <section>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-slate-400"></i>
+              Yearly Summary Charts
+            </h2>
+          </div>
+
+          <div id="yearlyChartsContainer" class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <div id="emptyChartsState" class="p-4 text-center text-xs text-slate-400">
+              Load GPX files or click <span class="font-medium text-slate-600">Sample Hikes</span> to view yearly charts.
+            </div>
+            <div id="yearlyChartsGrid" class="hidden grid grid-cols-2 gap-2 p-2.5 bg-slate-50/50">
+              <div class="bg-white border border-slate-200/80 rounded-lg p-2">
+                <div class="text-[10px] font-semibold text-slate-600 mb-1">Records</div>
+                <div class="relative h-28 w-full">
+                  <canvas id="chartRecordsCanvas"></canvas>
+                </div>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-lg p-2">
+                <div class="text-[10px] font-semibold text-slate-600 mb-1">Distance (km)</div>
+                <div class="relative h-28 w-full">
+                  <canvas id="chartKmCanvas"></canvas>
+                </div>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-lg p-2">
+                <div class="text-[10px] font-semibold text-slate-600 mb-1">Elevation Gain (m)</div>
+                <div class="relative h-28 w-full">
+                  <canvas id="chartElevCanvas"></canvas>
+                </div>
+              </div>
+              <div class="bg-white border border-slate-200/80 rounded-lg p-2">
+                <div class="text-[10px] font-semibold text-slate-600 mb-1">Total Hours (h)</div>
+                <div class="relative h-28 w-full">
+                  <canvas id="chartHoursCanvas"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Condensed Year Selector -->
         <section>
           <div class="flex items-center justify-between mb-2">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
               <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-slate-400"></i>
-              Years &amp; Yearly Summary
+              Year Selector
             </h2>
             <div id="yearQuickActions" class="flex items-center gap-1">
               <button id="selectAllYearsBtn" type="button" class="px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition">All</button>
@@ -193,17 +267,11 @@
           </div>
 
           <div id="yearlySummaryContainer" class="border border-slate-200 rounded-xl overflow-hidden bg-white">
-            <div id="emptyYearsState" class="p-5 text-center text-xs text-slate-400">
-              No GPX records loaded yet. Upload files, pick a folder, or click <span class="font-medium text-slate-600">Sample Hikes</span> above.
+            <div id="emptyYearsState" class="p-4 text-center text-xs text-slate-400">
+              No GPX records loaded yet.
             </div>
             <div id="yearlyTableWrap" class="hidden">
-              <div class="grid grid-cols-[auto_1fr_auto_auto] gap-2 px-3 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                <span class="w-4"></span>
-                <span>Year</span>
-                <span class="text-right">Records</span>
-                <span class="text-right w-16">Total km</span>
-              </div>
-              <div id="yearlyList" class="divide-y divide-slate-100 max-h-60 overflow-y-auto sidebar-scroll"></div>
+              <div id="yearlyList" class="divide-y divide-slate-100 max-h-48 overflow-y-auto sidebar-scroll"></div>
             </div>
           </div>
         </section>
@@ -310,7 +378,7 @@
           <div class="flex items-center justify-between pt-1">
             <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
               <input id="exportLegendCheckbox" type="checkbox" checked class="rounded border-slate-300 text-orange-600 focus:ring-orange-500" />
-              <span>Include legend in PNG</span>
+              <span>Include summary panel in PNG</span>
             </label>
             <select id="exportScaleSelect" class="text-[11px] rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-700">
               <option value="1">1x PNG</option>
@@ -319,6 +387,40 @@
           </div>
         </section>
 
+      </div>
+
+      <!-- Panel 2: Uploaded Files Review & Removal -->
+      <div id="filesPanel" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div class="p-3.5 border-b border-slate-200 bg-slate-50/70 space-y-2.5 shrink-0">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="fileSearchInput" type="text" placeholder="Filter by filename…" class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="fileYearFilterSelect" class="text-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-orange-500/30">
+              <option value="all">All Years</option>
+            </select>
+            <select id="fileSortSelect" class="text-xs rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-orange-500/30">
+              <option value="year_desc">Date (Newest)</option>
+              <option value="name_asc">Name (A–Z)</option>
+              <option value="km_desc">Distance (High–Low)</option>
+              <option value="elev_desc">Elev. Gain (High–Low)</option>
+              <option value="hours_desc">Hours (High–Low)</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+            <span id="fileListCountText">0 files</span>
+            <button id="removeFilteredFilesBtn" type="button" class="text-rose-600 hover:text-rose-700 font-medium hidden transition">
+              Remove Shown
+            </button>
+          </div>
+        </div>
+
+        <div id="filesListContainer" class="flex-1 overflow-y-auto sidebar-scroll divide-y divide-slate-100 bg-white">
+          <div class="p-6 text-center text-xs text-slate-400">
+            No GPX files loaded yet. Switch to <span class="font-medium text-slate-600">Overview</span> to import files or click <span class="font-medium text-slate-600">Sample Hikes</span>.
+          </div>
+        </div>
       </div>
     </aside>
 
@@ -455,7 +557,11 @@
         latestWidth: 3.2,
         olderOpacity: 0.60,
         activeTileKey: 'topo',
-        sidebarOpen: true
+        sidebarOpen: true,
+        activeTab: 'overview',
+        fileSearch: '',
+        fileYearFilter: 'all',
+        fileSort: 'year_desc'
       };
 
       // --- DOM References ---
@@ -477,6 +583,27 @@
         statTotalRecords: document.getElementById('statTotalRecords'),
         statVisibleKm: document.getElementById('statVisibleKm'),
         statTotalKm: document.getElementById('statTotalKm'),
+        statVisibleElev: document.getElementById('statVisibleElev'),
+        statTotalElev: document.getElementById('statTotalElev'),
+        statVisibleHours: document.getElementById('statVisibleHours'),
+        statTotalHours: document.getElementById('statTotalHours'),
+        tabOverviewBtn: document.getElementById('tabOverviewBtn'),
+        tabFilesBtn: document.getElementById('tabFilesBtn'),
+        filesCountBadge: document.getElementById('filesCountBadge'),
+        overviewPanel: document.getElementById('overviewPanel'),
+        filesPanel: document.getElementById('filesPanel'),
+        emptyChartsState: document.getElementById('emptyChartsState'),
+        yearlyChartsGrid: document.getElementById('yearlyChartsGrid'),
+        chartRecordsCanvas: document.getElementById('chartRecordsCanvas'),
+        chartKmCanvas: document.getElementById('chartKmCanvas'),
+        chartElevCanvas: document.getElementById('chartElevCanvas'),
+        chartHoursCanvas: document.getElementById('chartHoursCanvas'),
+        fileSearchInput: document.getElementById('fileSearchInput'),
+        fileYearFilterSelect: document.getElementById('fileYearFilterSelect'),
+        fileSortSelect: document.getElementById('fileSortSelect'),
+        fileListCountText: document.getElementById('fileListCountText'),
+        removeFilteredFilesBtn: document.getElementById('removeFilteredFilesBtn'),
+        filesListContainer: document.getElementById('filesListContainer'),
         emptyYearsState: document.getElementById('emptyYearsState'),
         yearlyTableWrap: document.getElementById('yearlyTableWrap'),
         yearlyList: document.getElementById('yearlyList'),
@@ -656,11 +783,83 @@
         return out;
       }
 
-      // Extract year strictly from the first 4 digits of the filename
-      function extractYearFromFilename(fileName) {
+      function formatEndTime(startMs, endMs) {
+        if (endMs === null || Number.isNaN(endMs)) return null;
+        const dEnd = new Date(endMs);
+        if (Number.isNaN(dEnd.getTime())) return null;
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const hhmm = `${pad2(dEnd.getHours())}:${pad2(dEnd.getMinutes())}`;
+        if (startMs !== null && !Number.isNaN(startMs)) {
+          const dStart = new Date(startMs);
+          if (dStart.getFullYear() !== dEnd.getFullYear() ||
+              dStart.getMonth() !== dEnd.getMonth() ||
+              dStart.getDate() !== dEnd.getDate()) {
+            const dayDiff = Math.max(1, Math.round((new Date(dEnd.getFullYear(), dEnd.getMonth(), dEnd.getDate()) - new Date(dStart.getFullYear(), dStart.getMonth(), dStart.getDate())) / 86400000));
+            return `${hhmm} (+${dayDiff}d)`;
+          }
+        }
+        return hhmm;
+      }
+
+      function downsampleElevProfile(rawProfile, maxPts) {
+        if (!rawProfile || rawProfile.length <= maxPts) return rawProfile || [];
+        const out = [rawProfile[0]];
+        const step = (rawProfile.length - 1) / (maxPts - 1);
+        for (let i = 1; i < maxPts - 1; i++) {
+          out.push(rawProfile[Math.round(i * step)]);
+        }
+        out.push(rawProfile[rawProfile.length - 1]);
+        return out;
+      }
+
+      function formatTimestampMetadata(tsMs) {
+        const d = new Date(tsMs);
+        if (Number.isNaN(d.getTime())) return null;
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const year = String(d.getFullYear());
+        const month = pad2(d.getMonth() + 1);
+        const day = pad2(d.getDate());
+        const hour = pad2(d.getHours());
+        const minute = pad2(d.getMinutes());
+        return {
+          year: year,
+          dateDisplay: `${day}/${month}/${year}`,
+          startTimeDisplay: `${hour}:${minute}`,
+          dateSortKey: `${year}${month}${day}${hour}${minute}`
+        };
+      }
+
+      // Parse YYYYMMDD.HHMM_location.gpx filename convention (used for location and fallback if GPX lacks <time>)
+      function parseFilenameMetadata(fileName) {
         const baseName = fileName.split('/').pop().split('\\').pop();
-        const m = baseName.match(/^(\d{4})/);
-        return m ? m[1] : 'Other';
+        const fullMatch = baseName.match(/^(\d{4})(\d{2})(\d{2})\.(\d{2})(\d{2})_(.+?)\.gpx$/i);
+        if (fullMatch) {
+          const year = fullMatch[1];
+          const month = fullMatch[2];
+          const day = fullMatch[3];
+          const hour = fullMatch[4];
+          const minute = fullMatch[5];
+          const rawLoc = fullMatch[6];
+          const location = rawLoc.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+          return {
+            baseName: baseName,
+            year: year,
+            dateDisplay: `${day}/${month}/${year}`,
+            startTimeDisplay: `${hour}:${minute}`,
+            location: location || baseName,
+            dateSortKey: `${year}${month}${day}${hour}${minute}`
+          };
+        }
+        const yearMatch = baseName.match(/^(\d{4})/);
+        const fallbackLoc = baseName.replace(/\.gpx$/i, '').replace(/[_-]+/g, ' ').trim();
+        return {
+          baseName: baseName,
+          year: yearMatch ? yearMatch[1] : 'Other',
+          dateDisplay: null,
+          startTimeDisplay: null,
+          location: fallbackLoc || baseName,
+          dateSortKey: yearMatch ? `${yearMatch[1]}00000000` : '000000000000'
+        };
       }
 
       // --- GPX Parser ---
@@ -673,7 +872,11 @@
         const segments = [];
         let distanceKm = 0;
         let elevGainM = 0;
+        let durationHours = 0;
         let rawPointCount = 0;
+        let firstTimestampMs = null;
+        let lastTimestampMs = null;
+        const rawElevProfile = [];
 
         // Parse track segments (<trkseg>)
         const trksegs = doc.getElementsByTagName('trkseg');
@@ -681,6 +884,7 @@
           const pts = trksegs[s].getElementsByTagName('trkpt');
           const seg = [];
           let prevLat = null, prevLon = null, prevEle = null;
+          let segFirstTime = null, segLastTime = null;
 
           for (let i = 0; i < pts.length; i++) {
             const lat = parseFloat(pts[i].getAttribute('lat'));
@@ -700,11 +904,25 @@
                 if (prevEle !== null && ele - prevEle > 0) {
                   elevGainM += (ele - prevEle);
                 }
+                rawElevProfile.push({ d: Number(distanceKm.toFixed(3)), e: Number(ele.toFixed(1)) });
                 prevEle = ele;
+              }
+            }
+            const timeNode = pts[i].getElementsByTagName('time')[0];
+            if (timeNode && timeNode.textContent) {
+              const ts = Date.parse(timeNode.textContent.trim());
+              if (!Number.isNaN(ts)) {
+                if (firstTimestampMs === null) firstTimestampMs = ts;
+                if (lastTimestampMs === null || ts > lastTimestampMs) lastTimestampMs = ts;
+                if (segFirstTime === null) segFirstTime = ts;
+                segLastTime = ts;
               }
             }
             prevLat = lat;
             prevLon = lon;
+          }
+          if (segFirstTime !== null && segLastTime !== null && segLastTime > segFirstTime) {
+            durationHours += (segLastTime - segFirstTime) / 3600000;
           }
           if (seg.length >= 2) segments.push(seg);
         }
@@ -732,16 +950,41 @@
           }
         }
 
+        // Fallback: check any <time> element in the GPX (e.g. <metadata><time> or <rtept><time>) if <trkpt> had none
+        if (firstTimestampMs === null) {
+          const allTimeNodes = doc.getElementsByTagName('time');
+          for (let t = 0; t < allTimeNodes.length; t++) {
+            if (allTimeNodes[t].textContent) {
+              const ts = Date.parse(allTimeNodes[t].textContent.trim());
+              if (!Number.isNaN(ts)) {
+                firstTimestampMs = ts;
+                break;
+              }
+            }
+          }
+        }
+
         if (segments.length === 0) return null;
 
-        const baseName = fileName.split('/').pop().split('\\').pop();
+        const fileMeta = parseFilenameMetadata(fileName);
+        const tsMeta = firstTimestampMs !== null ? formatTimestampMetadata(firstTimestampMs) : null;
+        const endTimeDisplay = (firstTimestampMs !== null && lastTimestampMs !== null && lastTimestampMs >= firstTimestampMs)
+          ? formatEndTime(firstTimestampMs, lastTimestampMs)
+          : null;
         return {
           id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-          fileName: baseName,
-          year: extractYearFromFilename(baseName),
+          fileName: fileMeta.baseName,
+          year: tsMeta ? tsMeta.year : 'Other',
+          dateDisplay: tsMeta ? tsMeta.dateDisplay : fileMeta.dateDisplay,
+          startTimeDisplay: tsMeta ? tsMeta.startTimeDisplay : fileMeta.startTimeDisplay,
+          endTimeDisplay: endTimeDisplay,
+          location: fileMeta.location,
+          dateSortKey: tsMeta ? tsMeta.dateSortKey : fileMeta.dateSortKey,
           segments: segments,
           distanceKm: distanceKm,
           elevGainM: Math.round(elevGainM),
+          elevProfile: downsampleElevProfile(rawElevProfile, 140),
+          durationHours: durationHours,
           rawPointCount: rawPointCount,
           sampledSegments: []
         };
@@ -798,11 +1041,13 @@
         for (let i = 0; i < state.records.length; i++) {
           const rec = state.records[i];
           if (!byYear.has(rec.year)) {
-            byYear.set(rec.year, { year: rec.year, count: 0, km: 0 });
+            byYear.set(rec.year, { year: rec.year, count: 0, km: 0, elev: 0, hours: 0 });
           }
           const entry = byYear.get(rec.year);
           entry.count += 1;
           entry.km += rec.distanceKm;
+          entry.elev += (rec.elevGainM || 0);
+          entry.hours += (rec.durationHours || 0);
         }
 
         const numericYears = Array.from(byYear.keys())
@@ -818,25 +1063,151 @@
         return sortedEntries;
       }
 
+      // --- Yearly Summary Charts (Chart.js — All 4 Metrics) ---
+      const yearlyChartInstances = {
+        records: null,
+        km: null,
+        elev: null,
+        hours: null
+      };
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        if (clean.length !== 6) return `rgba(30, 41, 59, ${alpha})`;
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function renderYearlyCharts(entries) {
+        if (!window.Chart) return;
+        const specs = [
+          { key: 'records', canvas: els.chartRecordsCanvas, label: 'Records', getter: (e) => e.count, fmt: (v) => String(v), integerOnly: true },
+          { key: 'km', canvas: els.chartKmCanvas, label: 'Distance (km)', getter: (e) => Number(e.km.toFixed(1)), fmt: (v) => v + ' km', integerOnly: false },
+          { key: 'elev', canvas: els.chartElevCanvas, label: 'Elevation Gain (m)', getter: (e) => Math.round(e.elev), fmt: (v) => Number(v).toLocaleString('en-GB') + ' m', integerOnly: true },
+          { key: 'hours', canvas: els.chartHoursCanvas, label: 'Total Hours (h)', getter: (e) => Number(e.hours.toFixed(1)), fmt: (v) => v + ' h', integerOnly: false }
+        ];
+
+        if (entries.length === 0) {
+          specs.forEach((s) => {
+            if (yearlyChartInstances[s.key]) {
+              yearlyChartInstances[s.key].destroy();
+              yearlyChartInstances[s.key] = null;
+            }
+          });
+          return;
+        }
+
+        const chrono = [...entries].reverse();
+        const labels = chrono.map((e) => e.year);
+        const bgColors = chrono.map((e) => {
+          const isLatest = e.year === state.latestYear;
+          const isSelected = state.selectedYears.has(e.year);
+          const baseHex = isLatest ? state.latestColor : state.olderColor;
+          const alpha = isSelected ? (isLatest ? 0.92 : Math.max(0.45, state.olderOpacity)) : 0.16;
+          return hexToRgba(baseHex, alpha);
+        });
+
+        specs.forEach((spec) => {
+          if (!spec.canvas) return;
+          if (yearlyChartInstances[spec.key]) {
+            yearlyChartInstances[spec.key].destroy();
+          }
+          const dataValues = chrono.map((e) => spec.getter(e));
+          yearlyChartInstances[spec.key] = new window.Chart(spec.canvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: spec.label,
+                data: dataValues,
+                backgroundColor: bgColors,
+                borderRadius: 4,
+                maxBarThickness: 26
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 180 },
+              layout: {
+                padding: { top: 4, right: 6, bottom: 0, left: 0 }
+              },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    title: (items) => {
+                      const entry = chrono[items[0].dataIndex];
+                      return entry.year + (entry.year === state.latestYear ? ' (Latest)' : '');
+                    },
+                    label: (ctx) => `${spec.label}: ${spec.fmt(ctx.parsed.y)}`
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  afterFit: (scale) => { scale.height = 20; },
+                  grid: { display: false },
+                  border: { color: '#cbd5e1', width: 1 },
+                  ticks: {
+                    font: { size: 9, family: 'Inter' },
+                    color: '#475569',
+                    maxRotation: 0,
+                    minRotation: 0,
+                    padding: 3
+                  }
+                },
+                y: {
+                  beginAtZero: true,
+                  afterFit: (scale) => { scale.width = 40; },
+                  grid: { color: 'rgba(148, 163, 184, 0.22)' },
+                  border: { color: '#cbd5e1', width: 1 },
+                  ticks: {
+                    font: { size: 9, family: 'Inter' },
+                    color: '#64748b',
+                    maxTicksLimit: 4,
+                    padding: 4,
+                    precision: spec.integerOnly ? 0 : undefined,
+                    callback: (value) => {
+                      const n = Number(value);
+                      if (Math.abs(n) >= 10000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k';
+                      return n.toLocaleString('en-GB');
+                    }
+                  }
+                }
+              }
+            }
+          });
+        });
+      }
+
       // --- Render Sidebar Yearly Table & Totals ---
       function renderSummaryUI() {
         const entries = computeYearlySummary();
         const hasData = state.records.length > 0;
 
         els.clearAllBtn.classList.toggle('hidden', !hasData);
+        els.emptyChartsState.classList.toggle('hidden', hasData);
+        els.yearlyChartsGrid.classList.toggle('hidden', !hasData);
         els.emptyYearsState.classList.toggle('hidden', hasData);
         els.yearlyTableWrap.classList.toggle('hidden', !hasData);
+        els.filesCountBadge.textContent = String(state.records.length);
 
-        let totalRecs = 0, totalKm = 0, visRecs = 0, visKm = 0;
-        let maxYearKm = 0;
+        let totalRecs = 0, totalKm = 0, totalElev = 0, totalHours = 0;
+        let visRecs = 0, visKm = 0, visElev = 0, visHours = 0;
 
         entries.forEach((e) => {
           totalRecs += e.count;
           totalKm += e.km;
-          if (e.km > maxYearKm) maxYearKm = e.km;
+          totalElev += e.elev;
+          totalHours += e.hours;
           if (state.selectedYears.has(e.year)) {
             visRecs += e.count;
             visKm += e.km;
+            visElev += e.elev;
+            visHours += e.hours;
           }
         });
 
@@ -844,6 +1215,10 @@
         els.statVisibleRecords.textContent = visRecs.toLocaleString('en-GB');
         els.statTotalKm.textContent = totalKm.toFixed(1);
         els.statVisibleKm.textContent = visKm.toFixed(1);
+        els.statTotalElev.textContent = Math.round(totalElev).toLocaleString('en-GB');
+        els.statVisibleElev.textContent = Math.round(visElev).toLocaleString('en-GB');
+        els.statTotalHours.textContent = totalHours.toFixed(1);
+        els.statVisibleHours.textContent = visHours.toFixed(1);
 
         // Update legend text & swatches
         els.legendLatestSwatch.style.background = state.latestColor;
@@ -851,30 +1226,34 @@
         els.legendOlderSwatch.style.background = state.olderColor;
         els.legendOlderSwatch.style.opacity = String(state.olderOpacity);
 
-        // Build yearly rows
+        // Build condensed yearly selector rows (no horizontal bars; Records before km · gain · hour)
         els.yearlyList.innerHTML = '';
         entries.forEach((entry) => {
           const isLatest = entry.year === state.latestYear;
           const isChecked = state.selectedYears.has(entry.year);
-          const barPct = maxYearKm > 0 ? Math.max(4, (entry.km / maxYearKm) * 100) : 0;
           const swatchColor = isLatest ? state.latestColor : state.olderColor;
+          const recLabel = entry.count === 1 ? '1 rec' : `${entry.count} recs`;
 
           const row = document.createElement('label');
-          row.className = 'grid grid-cols-[auto_1fr_auto_auto] gap-2 items-center px-3 py-2 hover:bg-slate-50 cursor-pointer transition select-none';
+          row.className = 'flex items-center gap-2 px-2.5 py-1.5 hover:bg-slate-50 cursor-pointer transition select-none';
           row.innerHTML = `
-            <input type="checkbox" data-year="${entry.year}" ${isChecked ? 'checked' : ''} class="year-checkbox rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer" />
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${swatchColor};opacity:${isLatest ? 1 : state.olderOpacity};"></span>
+            <input type="checkbox" data-year="${entry.year}" ${isChecked ? 'checked' : ''} class="year-checkbox rounded border-slate-300 text-orange-600 focus:ring-orange-500 cursor-pointer shrink-0" />
+            <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background:${swatchColor};opacity:${isLatest ? 1 : state.olderOpacity};"></span>
+            <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 shrink-0">
                 <span class="text-xs font-semibold text-slate-800">${entry.year}</span>
-                ${isLatest ? '<span class="px-1.5 py-0.2 bg-orange-100 text-orange-700 text-[10px] font-semibold rounded-full">Latest</span>' : ''}
+                ${isLatest ? '<span class="px-1 py-0 bg-orange-100 text-orange-700 text-[9px] font-semibold rounded">Latest</span>' : ''}
               </div>
-              <div class="w-full h-1 bg-slate-100 rounded-full mt-1 overflow-hidden">
-                <div class="h-full rounded-full" style="width:${barPct.toFixed(1)}%;background:${swatchColor};opacity:${isLatest ? 0.9 : 0.45};"></div>
+              <div class="text-[11px] text-slate-500 tabular-nums truncate text-right">
+                <span class="font-semibold text-slate-800">${recLabel}</span>
+                <span class="mx-0.5">&middot;</span>
+                <span>${entry.km.toFixed(1)} km</span>
+                <span class="mx-0.5">&middot;</span>
+                <span>${Math.round(entry.elev).toLocaleString('en-GB')} m</span>
+                <span class="mx-0.5">&middot;</span>
+                <span>${entry.hours.toFixed(1)} h</span>
               </div>
             </div>
-            <span class="text-xs font-medium text-slate-600 text-right tabular-nums">${entry.count}</span>
-            <span class="text-xs font-semibold text-slate-900 text-right w-16 tabular-nums">${entry.km.toFixed(1)}</span>
           `;
           els.yearlyList.appendChild(row);
         });
@@ -889,6 +1268,155 @@
             renderMapRoutes();
           });
         });
+
+        renderYearlyCharts(entries);
+        syncFileYearFilterOptions(entries);
+        renderFilesPanel();
+      }
+
+      // --- Uploaded Files Review & Removal Panel ---
+      function syncFileYearFilterOptions(entries) {
+        const current = state.fileYearFilter;
+        const years = entries.map((e) => e.year);
+        if (current !== 'all' && !years.includes(current)) {
+          state.fileYearFilter = 'all';
+        }
+        els.fileYearFilterSelect.innerHTML = '<option value="all">All Years</option>' +
+          years.map((y) => `<option value="${y}">${y}</option>`).join('');
+        els.fileYearFilterSelect.value = state.fileYearFilter;
+      }
+
+      function getFilteredSortedRecords() {
+        const q = state.fileSearch.trim().toLowerCase();
+        const yrFilter = state.fileYearFilter;
+        const filtered = state.records.filter((r) => {
+          if (yrFilter !== 'all' && r.year !== yrFilter) return false;
+          if (q && !r.fileName.toLowerCase().includes(q) && !(r.location || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (state.fileSort === 'name_asc') return (a.location || a.fileName).localeCompare(b.location || b.fileName);
+          if (state.fileSort === 'km_desc') return b.distanceKm - a.distanceKm;
+          if (state.fileSort === 'elev_desc') return (b.elevGainM || 0) - (a.elevGainM || 0);
+          if (state.fileSort === 'hours_desc') return (b.durationHours || 0) - (a.durationHours || 0);
+          // Default: date + start time newest first
+          const cmp = (b.dateSortKey || '').localeCompare(a.dateSortKey || '');
+          return cmp !== 0 ? cmp : a.fileName.localeCompare(b.fileName);
+        });
+        return filtered;
+      }
+
+      function removeRecordById(recId) {
+        const idx = state.records.findIndex((r) => r.id === recId);
+        if (idx === -1) return;
+        const removed = state.records[idx];
+        state.records.splice(idx, 1);
+
+        // Clean up selectedYears if no records remain for that year
+        if (!state.records.some((r) => r.year === removed.year)) {
+          state.selectedYears.delete(removed.year);
+        }
+
+        recomputeSampledGeometry();
+        renderSummaryUI();
+        renderMapRoutes();
+        showToast(`Removed ${removed.fileName}`);
+      }
+
+      function locateRecordOnMap(recId) {
+        const rec = state.records.find((r) => r.id === recId);
+        if (!rec) return;
+        if (!state.selectedYears.has(rec.year)) {
+          state.selectedYears.add(rec.year);
+          renderSummaryUI();
+          renderMapRoutes();
+        }
+        const bounds = L.latLngBounds([]);
+        rec.sampledSegments.forEach((seg) => seg.forEach((pt) => bounds.extend(pt)));
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 });
+          showToast(`Centred on ${rec.fileName}`);
+        }
+      }
+
+      function renderFilesPanel() {
+        const filtered = getFilteredSortedRecords();
+        const total = state.records.length;
+
+        els.fileListCountText.textContent = total === 0
+          ? '0 files'
+          : `Showing ${filtered.length} of ${total} file${total === 1 ? '' : 's'}`;
+        els.removeFilteredFilesBtn.classList.toggle('hidden', filtered.length === 0);
+
+        if (total === 0) {
+          els.filesListContainer.innerHTML = `
+            <div class="p-6 text-center text-xs text-slate-400">
+              No GPX files loaded yet. Switch to <span class="font-medium text-slate-600">Overview</span> to import files or click <span class="font-medium text-slate-600">Sample Hikes</span>.
+            </div>
+          `;
+          return;
+        }
+
+        if (filtered.length === 0) {
+          els.filesListContainer.innerHTML = `
+            <div class="p-6 text-center text-xs text-slate-400">
+              No uploaded files match your current search or year filter.
+            </div>
+          `;
+          return;
+        }
+
+        els.filesListContainer.innerHTML = '';
+        filtered.forEach((rec) => {
+          const isLatest = rec.year === state.latestYear;
+          const swatchColor = isLatest ? state.latestColor : state.olderColor;
+          const isVisible = state.selectedYears.has(rec.year);
+
+          const item = document.createElement('div');
+          item.className = 'px-3.5 py-2.5 hover:bg-slate-50 flex items-start justify-between gap-2 transition';
+          item.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background:${swatchColor};opacity:${isLatest ? 1 : state.olderOpacity};"></span>
+                <span class="text-xs font-semibold text-slate-800 truncate" title="${escapeHtml(rec.fileName)}">${escapeHtml(rec.location || rec.fileName)}</span>
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums truncate">
+                ${rec.dateDisplay
+                  ? `${escapeHtml(rec.dateDisplay)} · ${escapeHtml(rec.startTimeDisplay || '')}${rec.endTimeDisplay ? ` – ${escapeHtml(rec.endTimeDisplay)}` : ''}`
+                  : escapeHtml(rec.fileName)}
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-500 mt-1 tabular-nums flex-wrap">
+                <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium text-[10px]">${escapeHtml(rec.year)}</span>
+                <span>${rec.distanceKm.toFixed(1)} km</span>
+                <span>&middot;</span>
+                <span>${rec.elevGainM > 0 ? rec.elevGainM.toLocaleString('en-GB') + ' m' : '0 m'}</span>
+                <span>&middot;</span>
+                <span>${rec.durationHours > 0 ? rec.durationHours.toFixed(1) + ' h' : '—'}</span>
+                ${!isVisible ? '<span class="text-[10px] text-amber-600 font-medium">(hidden)</span>' : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0 pt-0.5">
+              <button type="button" data-locate-id="${rec.id}" class="locate-rec-btn p-1.5 rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition" title="Zoom to route on map" aria-label="Zoom to route">
+                <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-remove-id="${rec.id}" class="remove-rec-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove record" aria-label="Remove record">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+          els.filesListContainer.appendChild(item);
+        });
+
+        els.filesListContainer.querySelectorAll('.locate-rec-btn').forEach((btn) => {
+          btn.addEventListener('click', () => locateRecordOnMap(btn.dataset.locateId));
+        });
+        els.filesListContainer.querySelectorAll('.remove-rec-btn').forEach((btn) => {
+          btn.addEventListener('click', () => removeRecordById(btn.dataset.removeId));
+        });
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
       }
 
       // --- Render Routes on Leaflet Map ---
@@ -910,17 +1438,45 @@
           const targetGroup = isLatest ? latestLayerGroup : olderLayerGroup;
 
           const sampledPtCount = rec.sampledSegments.reduce((a, s) => a + s.length, 0);
+          const hasProfile = rec.elevProfile && rec.elevProfile.length >= 2;
+          let minAlt = null, maxAlt = null;
+          if (hasProfile) {
+            minAlt = Math.round(Math.min(...rec.elevProfile.map((p) => p.e)));
+            maxAlt = Math.round(Math.max(...rec.elevProfile.map((p) => p.e)));
+          }
+          const chartCanvasId = 'popup_elev_' + rec.id;
+          const timeRangeText = rec.dateDisplay
+            ? `${escapeHtml(rec.dateDisplay)} · ${escapeHtml(rec.startTimeDisplay || '')}${rec.endTimeDisplay ? ` – ${escapeHtml(rec.endTimeDisplay)}` : ''}`
+            : `Year: ${escapeHtml(rec.year)}`;
+
           const popupHtml = `
-            <div class="text-xs space-y-1 min-w-[180px]">
-              <div class="font-semibold text-slate-900 break-all">${escapeHtml(rec.fileName)}</div>
-              <div class="flex items-center gap-1.5">
-                <span class="inline-block w-2 h-2 rounded-full" style="background:${color};"></span>
-                <span class="text-slate-600 font-medium">Year: ${escapeHtml(rec.year)}${isLatest ? ' (Latest)' : ''}</span>
+            <div class="text-xs space-y-1.5 w-[272px]">
+              <div class="font-semibold text-slate-900 leading-snug">${escapeHtml(rec.location || rec.fileName)}</div>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+                <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background:${color};"></span>
+                <span class="font-medium">${timeRangeText}${isLatest ? ' (Latest)' : ''}</span>
               </div>
-              <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 text-[11px]">
-                <div><span class="text-slate-400 block">Distance</span><strong class="text-slate-800">${rec.distanceKm.toFixed(2)} km</strong></div>
-                <div><span class="text-slate-400 block">Elev. Gain</span><strong class="text-slate-800">${rec.elevGainM > 0 ? rec.elevGainM + ' m' : '—'}</strong></div>
+              <div class="text-[10px] text-slate-400 font-mono truncate" title="${escapeHtml(rec.fileName)}">${escapeHtml(rec.fileName)}</div>
+              <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-slate-100 text-[11px]">
+                <div><span class="text-slate-400 block text-[10px]">Distance</span><strong class="text-slate-800">${rec.distanceKm.toFixed(2)} km</strong></div>
+                <div><span class="text-slate-400 block text-[10px]">Elev. Gain</span><strong class="text-slate-800">${rec.elevGainM > 0 ? rec.elevGainM.toLocaleString('en-GB') + ' m' : '—'}</strong></div>
+                <div><span class="text-slate-400 block text-[10px]">Duration</span><strong class="text-slate-800">${rec.durationHours > 0 ? rec.durationHours.toFixed(1) + ' h' : '—'}</strong></div>
               </div>
+              ${hasProfile ? `
+                <div class="pt-1.5 border-t border-slate-100">
+                  <div class="flex items-center justify-between text-[10px] text-slate-500 mb-1">
+                    <span class="font-semibold text-slate-700">Elevation Profile</span>
+                    <span class="tabular-nums">Min ${minAlt} m · Max ${maxAlt} m</span>
+                  </div>
+                  <div class="relative h-28 w-full">
+                    <canvas id="${chartCanvasId}"></canvas>
+                  </div>
+                </div>
+              ` : `
+                <div class="pt-1.5 border-t border-slate-100 text-[10px] text-slate-400 italic">
+                  No altitude (&lt;ele&gt;) data recorded in this GPX file.
+                </div>
+              `}
               <div class="text-[10px] text-slate-400 pt-0.5">
                 Points: ${sampledPtCount.toLocaleString('en-GB')} shown / ${rec.rawPointCount.toLocaleString('en-GB')} raw
               </div>
@@ -936,7 +1492,71 @@
               lineCap: 'round',
               lineJoin: 'round'
             });
-            poly.bindPopup(popupHtml);
+            poly.bindPopup(popupHtml, { maxWidth: 320, minWidth: 272 });
+            if (hasProfile) {
+              let popupChart = null;
+              poly.on('popupopen', () => {
+                const canvasEl = document.getElementById(chartCanvasId);
+                if (!canvasEl || !window.Chart) return;
+                if (popupChart) {
+                  popupChart.destroy();
+                  popupChart = null;
+                }
+                const profilePts = rec.elevProfile.map((p) => ({ x: p.d, y: p.e }));
+                popupChart = new window.Chart(canvasEl.getContext('2d'), {
+                  type: 'line',
+                  data: {
+                    datasets: [{
+                      label: 'Altitude',
+                      data: profilePts,
+                      borderColor: color,
+                      backgroundColor: hexToRgba(color, 0.16),
+                      borderWidth: 1.8,
+                      pointRadius: 0,
+                      pointHoverRadius: 3.5,
+                      fill: true,
+                      tension: 0.25
+                    }]
+                  },
+                  options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 150 },
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+                    plugins: {
+                      legend: { display: false },
+                      tooltip: {
+                        callbacks: {
+                          title: (items) => `Distance: ${Number(items[0].parsed.x).toFixed(2)} km`,
+                          label: (ctx) => `Altitude: ${Math.round(ctx.parsed.y)} m`
+                        }
+                      }
+                    },
+                    scales: {
+                      x: {
+                        type: 'linear',
+                        min: 0,
+                        max: Number(rec.distanceKm.toFixed(2)) || undefined,
+                        title: { display: true, text: 'Distance (km)', font: { size: 9, family: 'Inter' }, color: '#64748b', padding: { top: 2 } },
+                        grid: { display: false },
+                        ticks: { font: { size: 8.5, family: 'Inter' }, color: '#64748b', maxTicksLimit: 5 }
+                      },
+                      y: {
+                        title: { display: true, text: 'Altitude (m)', font: { size: 9, family: 'Inter' }, color: '#64748b', padding: { bottom: 2 } },
+                        grid: { color: 'rgba(148, 163, 184, 0.22)' },
+                        ticks: { font: { size: 8.5, family: 'Inter' }, color: '#64748b', maxTicksLimit: 4 }
+                      }
+                    }
+                  }
+                });
+              });
+              poly.on('popupclose', () => {
+                if (popupChart) {
+                  popupChart.destroy();
+                  popupChart = null;
+                }
+              });
+            }
             poly.addTo(targetGroup);
           }
         }
@@ -1093,19 +1713,40 @@
         return pts;
       }
 
-      function createSampleRecord(fileName, waypoints, elevGainM) {
+      function createSampleRecord(fileName, firstTimestampIso, waypoints, elevGainM, durationHours) {
         const seg = buildSmoothTrail(waypoints, 80);
         let dist = 0;
-        for (let i = 1; i < seg.length; i++) {
-          dist += haversineKm(seg[i - 1][0], seg[i - 1][1], seg[i][0], seg[i][1]);
+        const rawElev = [];
+        const baseAlt = 80;
+        const peakAlt = baseAlt + Math.round(elevGainM * 0.85);
+        for (let i = 0; i < seg.length; i++) {
+          if (i > 0) {
+            dist += haversineKm(seg[i - 1][0], seg[i - 1][1], seg[i][0], seg[i][1]);
+          }
+          const frac = seg.length > 1 ? i / (seg.length - 1) : 0;
+          const ridge = Math.sin(frac * Math.PI);
+          const undulation = Math.sin(frac * Math.PI * 5) * (elevGainM * 0.08);
+          const alt = Math.max(20, baseAlt + ridge * (peakAlt - baseAlt) + undulation);
+          rawElev.push({ d: Number(dist.toFixed(3)), e: Number(alt.toFixed(1)) });
         }
+        const startMs = Date.parse(firstTimestampIso);
+        const endMs = startMs + Math.round(durationHours * 3600000);
+        const fileMeta = parseFilenameMetadata(fileName);
+        const tsMeta = formatTimestampMetadata(startMs);
         return {
           id: 'sample_' + Math.random().toString(36).slice(2, 9),
-          fileName: fileName,
-          year: extractYearFromFilename(fileName),
+          fileName: fileMeta.baseName,
+          year: tsMeta ? tsMeta.year : 'Other',
+          dateDisplay: tsMeta ? tsMeta.dateDisplay : fileMeta.dateDisplay,
+          startTimeDisplay: tsMeta ? tsMeta.startTimeDisplay : fileMeta.startTimeDisplay,
+          endTimeDisplay: formatEndTime(startMs, endMs),
+          location: fileMeta.location,
+          dateSortKey: tsMeta ? tsMeta.dateSortKey : fileMeta.dateSortKey,
           segments: [seg],
           distanceKm: dist,
           elevGainM: elevGainM,
+          elevProfile: downsampleElevProfile(rawElev, 120),
+          durationHours: durationHours,
           rawPointCount: seg.length,
           sampledSegments: []
         };
@@ -1113,30 +1754,30 @@
 
       function loadSampleHikes() {
         const samples = [
-          createSampleRecord('2024_02_18_shing_mun_reservoir_loop.gpx', [
+          createSampleRecord('20240218.0830_Shing_Mun_Reservoir_Loop.gpx', '2024-02-18T08:30:00+08:00', [
             [22.3812, 114.1456], [22.3878, 114.1492], [22.3935, 114.1558],
             [22.3890, 114.1614], [22.3820, 114.1562], [22.3785, 114.1488], [22.3812, 114.1456]
-          ], 210),
-          createSampleRecord('2024_11_09_needle_hill_grassy_hill.gpx', [
+          ], 210, 2.3),
+          createSampleRecord('20241109.0915_Needle_Hill_Grassy_Hill.gpx', '2024-11-09T09:15:00+08:00', [
             [22.3815, 114.1462], [22.3872, 114.1580], [22.3924, 114.1642],
             [22.4045, 114.1640], [22.4162, 114.1635], [22.4270, 114.1610]
-          ], 640),
-          createSampleRecord('2025_01_25_lion_rock_ridge.gpx', [
+          ], 640, 4.4),
+          createSampleRecord('20250125.0800_Lion_Rock_Ridge.gpx', '2025-01-25T08:00:00+08:00', [
             [22.3620, 114.1790], [22.3568, 114.1845], [22.3532, 114.1868],
             [22.3522, 114.1945], [22.3565, 114.2055], [22.3645, 114.2110]
-          ], 520),
-          createSampleRecord('2025_10_14_ma_on_shan_ngong_ping.gpx', [
+          ], 520, 3.6),
+          createSampleRecord('20251014.0945_Ma_On_Shan_Ngong_Ping.gpx', '2025-10-14T09:45:00+08:00', [
             [22.4110, 114.2340], [22.4060, 114.2420], [22.3990, 114.2495],
             [22.3910, 114.2565], [22.3855, 114.2660]
-          ], 485),
-          createSampleRecord('2026_03_08_tai_mo_shan_summit_traverse.gpx', [
+          ], 485, 3.2),
+          createSampleRecord('20260308.0745_Tai_Mo_Shan_Traverse.gpx', '2026-03-08T07:45:00+08:00', [
             [22.3995, 114.1190], [22.4058, 114.1225], [22.4118, 114.1235],
             [22.4148, 114.1320], [22.4192, 114.1460], [22.4230, 114.1560]
-          ], 710),
-          createSampleRecord('2026_11_21_kowloon_peak_fei_ngo_shan.gpx', [
+          ], 710, 4.8),
+          createSampleRecord('20261121.1330_Kowloon_Peak_Fei_Ngo_Shan.gpx', '2026-11-21T13:30:00+08:00', [
             [22.3525, 114.2120], [22.3480, 114.2195], [22.3442, 114.2228],
             [22.3395, 114.2285], [22.3350, 114.2360]
-          ], 490)
+          ], 490, 3.1)
         ];
 
         state.records = samples;
@@ -1159,10 +1800,121 @@
         });
       }
 
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(x, y, w, h, r);
+        } else {
+          ctx.rect(x, y, w, h);
+        }
+      }
+
+      function drawExportMiniBarChart(ctx, x, y, w, h, title, chronoEntries, getter, integerOnly) {
+        // Card container
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        drawRoundedRect(ctx, x, y, w, h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Title
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(title, x + 9, y + 16);
+
+        // Fixed plot geometry so Y and X axis lines align pixel-for-pixel across all 4 charts
+        const axisLeft = x + 38;
+        const axisRight = x + w - 8;
+        const axisTop = y + 24;
+        const axisBottom = y + h - 18;
+        const plotW = Math.max(10, axisRight - axisLeft);
+        const plotH = Math.max(10, axisBottom - axisTop);
+
+        const vals = chronoEntries.map((e) => getter(e));
+        let maxVal = Math.max(0, ...vals);
+        if (maxVal === 0) maxVal = 1;
+        // Nice upper bound
+        const rawStep = maxVal / 3;
+        const mag = Math.pow(10, Math.floor(Math.log10(rawStep || 1)));
+        let niceStep = Math.ceil(rawStep / mag) * mag;
+        if (integerOnly && niceStep < 1) niceStep = 1;
+        const yMax = niceStep * 3;
+
+        // Horizontal gridlines & Y-axis ticks
+        ctx.font = '500 8.5px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let t = 0; t <= 3; t++) {
+          const tickVal = niceStep * t;
+          const ty = axisBottom - (t / 3) * plotH;
+          if (t > 0) {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(axisLeft, ty);
+            ctx.lineTo(axisRight, ty);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#64748b';
+          const lbl = Math.abs(tickVal) >= 10000
+            ? (tickVal / 1000).toFixed(tickVal % 1000 === 0 ? 0 : 1) + 'k'
+            : (integerOnly ? Math.round(tickVal).toLocaleString('en-GB') : Number(tickVal.toFixed(1)).toLocaleString('en-GB'));
+          ctx.fillText(lbl, axisLeft - 5, ty);
+        }
+
+        // Axis border lines
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(axisLeft, axisTop);
+        ctx.lineTo(axisLeft, axisBottom);
+        ctx.lineTo(axisRight, axisBottom);
+        ctx.stroke();
+
+        // Bars & X-axis labels
+        const n = chronoEntries.length;
+        if (n > 0) {
+          const slotW = plotW / n;
+          const barW = Math.min(22, Math.max(6, slotW * 0.58));
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+
+          for (let i = 0; i < n; i++) {
+            const entry = chronoEntries[i];
+            const v = vals[i];
+            const barH = Math.max(v > 0 ? 2 : 0, (v / yMax) * plotH);
+            const cx = axisLeft + slotW * (i + 0.5);
+            const bx = cx - barW / 2;
+            const by = axisBottom - barH;
+
+            const isLatest = entry.year === state.latestYear;
+            const isSelected = state.selectedYears.has(entry.year);
+            const baseHex = isLatest ? state.latestColor : state.olderColor;
+            const alpha = isSelected ? (isLatest ? 0.92 : Math.max(0.45, state.olderOpacity)) : 0.16;
+
+            if (barH > 0) {
+              ctx.fillStyle = hexToRgba(baseHex, alpha);
+              drawRoundedRect(ctx, bx, by, barW, barH, 3);
+              ctx.fill();
+            }
+
+            ctx.fillStyle = '#475569';
+            ctx.font = '500 8.5px Inter, sans-serif';
+            const yrLbl = n > 6 && entry.year.length === 4 ? "'" + entry.year.slice(2) : entry.year;
+            ctx.fillText(yrLbl, cx, axisBottom + 4);
+          }
+        }
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+
       async function exportMapToPng() {
         const preset = TILE_PRESETS[state.activeTileKey] || TILE_PRESETS.topo;
         const scale = Number(els.exportScaleSelect.value) || 2;
-        const includeLegend = els.exportLegendCheckbox.checked;
+        const includeSummaryPanel = els.exportLegendCheckbox.checked;
 
         els.exportPngBtn.disabled = true;
         els.exportPngBtn.classList.add('opacity-70');
@@ -1173,24 +1925,50 @@
           const zoom = Math.round(map.getZoom());
           const pixelBounds = map.getPixelBounds();
           const tileSize = 256;
+          const entries = computeYearlySummary();
+          const visibleEntries = entries.filter((e) => state.selectedYears.has(e.year));
+
+          // Layout dimensions: optional Left Summary Panel + Right Map
+          const panelW = includeSummaryPanel ? 380 : 0;
+          const mapW = size.x;
+          const headerH = 58;
+          const kpiH = 112;
+          const chartsH = entries.length > 0 ? 228 : 0;
+          const yearlyListH = visibleEntries.length > 0 ? 28 + visibleEntries.length * 24 : 44;
+          const legendH = 44;
+          const requiredPanelH = includeSummaryPanel
+            ? (16 + headerH + 12 + kpiH + 14 + (chartsH ? chartsH + 14 : 0) + yearlyListH + 14 + legendH + 16)
+            : 0;
+
+          const totalH = Math.max(size.y, requiredPanelH);
+          const totalW = panelW + mapW;
+          const mapPadY = Math.round((totalH - size.y) / 2);
+
+          // Expand vertical pixel bounds if the canvas is taller than the live map viewport
+          const extMinY = pixelBounds.min.y - mapPadY;
+          const extMaxY = pixelBounds.max.y + (totalH - size.y - mapPadY);
 
           const minTileX = Math.floor(pixelBounds.min.x / tileSize);
           const maxTileX = Math.floor(pixelBounds.max.x / tileSize);
-          const minTileY = Math.floor(pixelBounds.min.y / tileSize);
-          const maxTileY = Math.floor(pixelBounds.max.y / tileSize);
+          const minTileY = Math.floor(extMinY / tileSize);
+          const maxTileY = Math.floor(extMaxY / tileSize);
           const maxIndex = Math.pow(2, zoom);
 
           const canvas = document.createElement('canvas');
-          canvas.width = Math.round(size.x * scale);
-          canvas.height = Math.round(size.y * scale);
+          canvas.width = Math.round(totalW * scale);
+          canvas.height = Math.round(totalH * scale);
           const ctx = canvas.getContext('2d');
           ctx.scale(scale, scale);
 
-          // Base background fill
-          ctx.fillStyle = preset.isDark ? '#1e293b' : '#e2e8f0';
-          ctx.fillRect(0, 0, size.x, size.y);
+          // --- RIGHT SIDE: MAP TILES & ROUTES ---
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(panelW, 0, mapW, totalH);
+          ctx.clip();
 
-          // 1. Fetch and draw basemap tiles (plus optional reference overlay)
+          ctx.fillStyle = preset.isDark ? '#1e293b' : '#e2e8f0';
+          ctx.fillRect(panelW, 0, mapW, totalH);
+
           const drawTileLayer = async (urlTemplate) => {
             const jobs = [];
             for (let tx = minTileX; tx <= maxTileX; tx++) {
@@ -1201,8 +1979,8 @@
                   .replace('{z}', String(zoom))
                   .replace('{y}', String(ty))
                   .replace('{x}', String(wrappedX));
-                const drawX = tx * tileSize - pixelBounds.min.x;
-                const drawY = ty * tileSize - pixelBounds.min.y;
+                const drawX = panelW + (tx * tileSize - pixelBounds.min.x);
+                const drawY = ty * tileSize - extMinY;
                 jobs.push(loadTileImage(tileUrl).then((img) => ({ img, drawX, drawY })));
               }
             }
@@ -1219,7 +1997,7 @@
             await drawTileLayer(preset.overlayUrl);
           }
 
-          // 2. Draw routes (earlier years first, latest year on top)
+          // Draw routes (earlier years first, latest year on top)
           const olderWeight = Math.max(1.5, state.latestWidth - 1.2);
           const drawGroup = (latestPass) => {
             ctx.lineCap = 'round';
@@ -1241,8 +2019,10 @@
                 ctx.beginPath();
                 for (let p = 0; p < seg.length; p++) {
                   const pt = map.latLngToContainerPoint(seg[p]);
-                  if (p === 0) ctx.moveTo(pt.x, pt.y);
-                  else ctx.lineTo(pt.x, pt.y);
+                  const px = panelW + pt.x;
+                  const py = pt.y + mapPadY;
+                  if (p === 0) ctx.moveTo(px, py);
+                  else ctx.lineTo(px, py);
                 }
                 ctx.stroke();
               }
@@ -1253,66 +2033,226 @@
           drawGroup(false);
           drawGroup(true);
 
-          // 3. Optional Legend & Summary Overlay
-          if (includeLegend) {
-            const visibleRecs = state.records.filter((r) => state.selectedYears.has(r.year));
-            const visKm = visibleRecs.reduce((a, r) => a + r.distanceKm, 0);
-            const boxW = 240;
-            const boxH = 88;
-            const pad = 16;
-            const x0 = pad;
-            const y0 = size.y - boxH - pad;
+          // Map attribution stamp (bottom-right of map)
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.fillRect(totalW - 134, totalH - 22, 128, 18);
+          ctx.fillStyle = '#334155';
+          ctx.font = '500 10px Inter, sans-serif';
+          ctx.fillText('Map tiles © Esri', totalW - 126, totalH - 9);
+          ctx.restore();
 
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+          // --- LEFT SIDE: OVERALL & YEARLY SUMMARY PANEL ---
+          if (includeSummaryPanel) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, panelW, totalH);
+
+            // Divider border between summary panel and map
+            ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 1;
             ctx.beginPath();
-            if (ctx.roundRect) {
-              ctx.roundRect(x0, y0, boxW, boxH, 10);
-            } else {
-              ctx.rect(x0, y0, boxW, boxH);
+            ctx.moveTo(panelW - 0.5, 0);
+            ctx.lineTo(panelW - 0.5, totalH);
+            ctx.stroke();
+
+            const padX = 16;
+            const innerW = panelW - padX * 2;
+            let curY = 16;
+
+            // Header Banner
+            ctx.fillStyle = '#0f172a';
+            drawRoundedRect(ctx, padX, curY, innerW, headerH, 10);
+            ctx.fill();
+
+            ctx.fillStyle = '#f97316';
+            drawRoundedRect(ctx, padX + 12, curY + 13, 32, 32, 8);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 14px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('▲', padX + 28, curY + 29);
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 14px Inter, sans-serif';
+            ctx.fillText('TrailLog — Hiking Summary', padX + 54, curY + 27);
+
+            const now = new Date();
+            const exportDateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+            const visYearsText = visibleEntries.length > 0
+              ? `${visibleEntries[visibleEntries.length - 1].year}–${visibleEntries[0].year}`
+              : 'No years selected';
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '500 10.5px Inter, sans-serif';
+            ctx.fillText(`${visYearsText} · ${preset.name} · ${exportDateStr}`, padX + 54, curY + 44);
+            curY += headerH + 12;
+
+            // Overall Summary 2x2 KPI Cards (Visible totals)
+            let visRecs = 0, visKm = 0, visElev = 0, visHours = 0;
+            visibleEntries.forEach((e) => {
+              visRecs += e.count;
+              visKm += e.km;
+              visElev += e.elev;
+              visHours += e.hours;
+            });
+
+            const kpiGap = 8;
+            const kpiW = (innerW - kpiGap) / 2;
+            const kpiCardH = 52;
+            const kpis = [
+              { label: 'TOTAL RECORDS', val: visRecs.toLocaleString('en-GB'), unit: 'hikes' },
+              { label: 'TOTAL DISTANCE', val: visKm.toFixed(1), unit: 'km' },
+              { label: 'ELEVATION GAIN', val: Math.round(visElev).toLocaleString('en-GB'), unit: 'm' },
+              { label: 'TOTAL HOURS', val: visHours.toFixed(1), unit: 'h' }
+            ];
+
+            kpis.forEach((k, idx) => {
+              const col = idx % 2;
+              const row = Math.floor(idx / 2);
+              const kx = padX + col * (kpiW + kpiGap);
+              const ky = curY + row * (kpiCardH + kpiGap);
+
+              ctx.fillStyle = '#ffffff';
+              ctx.strokeStyle = '#e2e8f0';
+              ctx.lineWidth = 1;
+              drawRoundedRect(ctx, kx, ky, kpiW, kpiCardH, 8);
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.fillStyle = '#64748b';
+              ctx.font = '600 9px Inter, sans-serif';
+              ctx.fillText(k.label, kx + 10, ky + 17);
+
+              ctx.fillStyle = '#0f172a';
+              ctx.font = '700 16px Inter, sans-serif';
+              ctx.fillText(k.val, kx + 10, ky + 39);
+              const valW = ctx.measureText(k.val).width;
+
+              ctx.fillStyle = '#64748b';
+              ctx.font = '500 10.5px Inter, sans-serif';
+              ctx.fillText(k.unit, kx + 14 + valW, ky + 39);
+            });
+            curY += kpiH + 14;
+
+            // Yearly Summary Charts (2x2 aligned vector bar charts)
+            if (entries.length > 0) {
+              ctx.fillStyle = '#475569';
+              ctx.font = '700 10px Inter, sans-serif';
+              ctx.fillText('YEARLY SUMMARY CHARTS', padX, curY + 9);
+              curY += 16;
+
+              const chrono = [...entries].reverse();
+              const chartGap = 8;
+              const chartW = (innerW - chartGap) / 2;
+              const chartH = 102;
+
+              drawExportMiniBarChart(ctx, padX, curY, chartW, chartH, 'Records', chrono, (e) => e.count, true);
+              drawExportMiniBarChart(ctx, padX + chartW + chartGap, curY, chartW, chartH, 'Distance (km)', chrono, (e) => Number(e.km.toFixed(1)), false);
+              drawExportMiniBarChart(ctx, padX, curY + chartH + chartGap, chartW, chartH, 'Elevation Gain (m)', chrono, (e) => Math.round(e.elev), true);
+              drawExportMiniBarChart(ctx, padX + chartW + chartGap, curY + chartH + chartGap, chartW, chartH, 'Total Hours (h)', chrono, (e) => Number(e.hours.toFixed(1)), false);
+
+              curY += chartH * 2 + chartGap + 14;
             }
+
+            // Yearly Breakdown Table
+            ctx.fillStyle = '#475569';
+            ctx.font = '700 10px Inter, sans-serif';
+            ctx.fillText('YEARLY BREAKDOWN', padX, curY + 9);
+            curY += 16;
+
+            const tableH = visibleEntries.length > 0 ? visibleEntries.length * 24 + 8 : 34;
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            drawRoundedRect(ctx, padX, curY, innerW, tableH, 8);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '600 12px Inter, sans-serif';
-            ctx.fillText('Hiking Routes Summary', x0 + 12, y0 + 21);
+            if (visibleEntries.length === 0) {
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '500 11px Inter, sans-serif';
+              ctx.fillText('No visible years selected.', padX + 12, curY + 21);
+            } else {
+              visibleEntries.forEach((entry, idx) => {
+                const ry = curY + 4 + idx * 24;
+                const isLatest = entry.year === state.latestYear;
+                const swatch = isLatest ? state.latestColor : state.olderColor;
 
-            ctx.fillStyle = '#475569';
-            ctx.font = '500 11px Inter, sans-serif';
-            ctx.fillText(`${visibleRecs.length} record(s) · ${visKm.toFixed(1)} km`, x0 + 12, y0 + 38);
+                if (idx > 0) {
+                  ctx.strokeStyle = '#f1f5f9';
+                  ctx.beginPath();
+                  ctx.moveTo(padX + 8, ry);
+                  ctx.lineTo(padX + innerW - 8, ry);
+                  ctx.stroke();
+                }
 
-            // Latest year swatch
+                // Colour dot
+                ctx.fillStyle = hexToRgba(swatch, isLatest ? 1 : state.olderOpacity);
+                ctx.beginPath();
+                ctx.arc(padX + 14, ry + 12, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Year + optional Latest badge
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.fillText(entry.year, padX + 24, ry + 16);
+
+                if (isLatest) {
+                  const badgeX = padX + 57;
+                  ctx.fillStyle = '#ffedd5';
+                  drawRoundedRect(ctx, badgeX, ry + 5, 34, 14, 4);
+                  ctx.fill();
+                  ctx.fillStyle = '#c2410c';
+                  ctx.font = '600 8.5px Inter, sans-serif';
+                  ctx.fillText('Latest', badgeX + 4.5, ry + 15);
+                }
+
+                // Right-aligned metrics: Records · km · gain · hours
+                const recLbl = entry.count === 1 ? '1 rec' : `${entry.count} recs`;
+                const metricsStr = `${recLbl} · ${entry.km.toFixed(1)} km · ${Math.round(entry.elev).toLocaleString('en-GB')} m · ${entry.hours.toFixed(1)} h`;
+                ctx.fillStyle = '#334155';
+                ctx.font = '500 10.5px Inter, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(metricsStr, padX + innerW - 10, ry + 16);
+                ctx.textAlign = 'left';
+              });
+            }
+            curY += tableH + 14;
+
+            // Route Legend Bar at bottom of summary panel
+            const legY = Math.max(curY, totalH - legendH - 14);
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            drawRoundedRect(ctx, padX, legY, innerW, 38, 8);
+            ctx.fill();
+            ctx.stroke();
+
             ctx.strokeStyle = state.latestColor;
             ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.moveTo(x0 + 12, y0 + 56);
-            ctx.lineTo(x0 + 32, y0 + 56);
+            ctx.moveTo(padX + 14, legY + 19);
+            ctx.lineTo(padX + 34, legY + 19);
             ctx.stroke();
-            ctx.fillStyle = '#1e293b';
-            ctx.font = '500 11px Inter, sans-serif';
-            ctx.fillText(state.latestYear ? `Latest Year (${state.latestYear})` : 'Latest Year', x0 + 40, y0 + 60);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '600 10.5px Inter, sans-serif';
+            ctx.fillText(state.latestYear ? `Latest Year (${state.latestYear})` : 'Latest Year', padX + 42, legY + 23);
 
-            // Earlier years swatch
+            const olderX = padX + innerW / 2 + 8;
             ctx.strokeStyle = state.olderColor;
             ctx.globalAlpha = state.olderOpacity;
             ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.moveTo(x0 + 12, y0 + 73);
-            ctx.lineTo(x0 + 32, y0 + 73);
+            ctx.moveTo(olderX, legY + 19);
+            ctx.lineTo(olderX + 20, legY + 19);
             ctx.stroke();
             ctx.globalAlpha = 1;
-            ctx.fillStyle = '#64748b';
-            ctx.fillText('Earlier Years', x0 + 40, y0 + 77);
+            ctx.fillStyle = '#475569';
+            ctx.font = '500 10.5px Inter, sans-serif';
+            ctx.fillText('Earlier Years', olderX + 28, legY + 23);
           }
-
-          // Attribution stamp
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
-          ctx.fillRect(size.x - 138, size.y - 22, 132, 18);
-          ctx.fillStyle = '#334155';
-          ctx.font = '500 10px Inter, sans-serif';
-          ctx.fillText('Map tiles © Esri', size.x - 130, size.y - 9);
 
           const dataUrl = canvas.toDataURL('image/png');
           const stamp = new Date().toISOString().slice(0, 10);
@@ -1321,7 +2261,7 @@
           els.exportPreviewImg.src = dataUrl;
           els.downloadPngLink.href = dataUrl;
           els.downloadPngLink.download = fileName;
-          els.exportMetaText.textContent = `${canvas.width} × ${canvas.height} px · ${preset.name}`;
+          els.exportMetaText.textContent = `${canvas.width} × ${canvas.height} px · ${preset.name}${includeSummaryPanel ? ' + Summary Panel' : ''}`;
           els.exportModal.classList.remove('hidden');
 
           // Also trigger direct download
@@ -1341,6 +2281,55 @@
       }
 
       // --- Wire Up Event Listeners ---
+      function setActiveSidebarTab(tab) {
+        state.activeTab = tab;
+        const isOverview = tab === 'overview';
+        els.overviewPanel.classList.toggle('hidden', !isOverview);
+        els.filesPanel.classList.toggle('hidden', isOverview);
+        els.tabOverviewBtn.className = isOverview
+          ? 'flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition'
+          : 'flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        els.tabFilesBtn.className = !isOverview
+          ? 'flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition'
+          : 'flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        if (!isOverview) renderFilesPanel();
+      }
+
+      els.tabOverviewBtn.addEventListener('click', () => setActiveSidebarTab('overview'));
+      els.tabFilesBtn.addEventListener('click', () => setActiveSidebarTab('files'));
+
+      els.fileSearchInput.addEventListener('input', (e) => {
+        state.fileSearch = e.target.value;
+        renderFilesPanel();
+      });
+
+      els.fileYearFilterSelect.addEventListener('change', (e) => {
+        state.fileYearFilter = e.target.value;
+        renderFilesPanel();
+      });
+
+      els.fileSortSelect.addEventListener('change', (e) => {
+        state.fileSort = e.target.value;
+        renderFilesPanel();
+      });
+
+      els.removeFilteredFilesBtn.addEventListener('click', () => {
+        const toRemove = getFilteredSortedRecords();
+        if (toRemove.length === 0) return;
+        const removeIds = new Set(toRemove.map((r) => r.id));
+        state.records = state.records.filter((r) => !removeIds.has(r.id));
+
+        const remainingYears = new Set(state.records.map((r) => r.year));
+        Array.from(state.selectedYears).forEach((yr) => {
+          if (!remainingYears.has(yr)) state.selectedYears.delete(yr);
+        });
+
+        recomputeSampledGeometry();
+        renderSummaryUI();
+        renderMapRoutes();
+        showToast(`Removed ${toRemove.length} file${toRemove.length === 1 ? '' : 's'}.`);
+      });
+
       els.toggleSidebarBtn.addEventListener('click', () => {
         state.sidebarOpen = !state.sidebarOpen;
         els.sidebar.classList.toggle('-translate-x-full', !state.sidebarOpen);
